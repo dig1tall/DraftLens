@@ -67,3 +67,12 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# IDEs and Editors
+.idea/
+.vs/
+*.iml
+
+# CLion / CMake Build Directories
+cmake-build-*/
+out/

@@ -1,0 +1,90 @@
+#pragma once            // вместо ifndef. Единственное включение в сборку проекта
+
+#include "config.h"
+
+#include <QWidget>      // базовый класс для всех элементов, от которого наследуем наше окно и холст
+#include <QPainter>     // содержит основные методы для рисования
+#include <QMouseEvent>  // класс событий мыши
+#include <QResizeEvent> // класс для корректной обработки растягивания окна
+#include <QImage>       // класс для хранения растрового изображения
+#include <QColor>       // класс для хранения цвета пера
+#include <QPoint>       // класс для хранения координат курсора
+
+/**
+ * @class PaintCanvas
+ * @brief Виджет холста для интерактивного рисования мышью.
+ *
+ * Класс предоставляет возможность рисования графических линий на растровом
+ * буфере QImage с поддержкой автоматического масштабирования и очистки.
+ */
+class PaintCanvas : public QWidget {    // Наследование от QWidget
+    Q_OBJECT                            // обязательный макрос для наследников QWidget, добавляет метаинформацию
+
+public:
+    /**
+     * @brief Конструктор холста рисования.
+     * @param parent Указатель на родительский виджет (по умолчанию nullptr).
+     */
+    explicit PaintCanvas(QWidget* parent = nullptr); // explicit запретит неявное приведение типа. =nullptr если так, то создаст независимый объект
+
+    /**
+     * @brief Виртуальный деструктор по умолчанию.
+     */
+    ~PaintCanvas() override = default;
+
+    /**
+     * @brief Очищает холст, заливая буфер белым цветом.
+     */
+
+    void clearCanvas();
+
+    /**
+     * @brief Возвращает текущую копию растрового изображения холста.
+     * @return Объект QImage с нарисованным содержимым.
+     */
+    QImage getImage() const;
+
+protected:                              //закрыты для внешних, но открыты для наследников
+    /**
+     * @brief Обработчик события отрисовки виджета.
+     * @param event Параметры события отрисовки Qt.
+     */
+    void paintEvent(QPaintEvent* event) override;       // override переопределяет базовую функцию
+
+    /**
+     * @brief Обработчик нажатия кнопки мыши.
+     * @param event Параметры события мыши.
+     */
+    void mousePressEvent(QMouseEvent* event) override;
+
+    /**
+     * @brief Обработчик перемещения мыши с зажатой кнопкой.
+     * @param event Параметры события мыши.
+     */
+    void mouseMoveEvent(QMouseEvent* event) override;
+
+    /**
+     * @brief Обработчик отпускания кнопки мыши.
+     * @param event Параметры события мыши.
+     */
+    void mouseReleaseEvent(QMouseEvent* event) override;
+
+    /**
+     * @brief Обработчик изменения размеров холста.
+     * @param event Параметры события изменения размера.
+     */
+    void resizeEvent(QResizeEvent* event) override;
+
+private:
+    /**
+     * @brief Рисует линию на внутреннем буфере m_image от m_lastPoint до endPoint.
+     * @param endPoint Конечная точка проведения линии.
+     */
+    void drawLineTo(const QPoint& endPoint);
+
+    QImage m_image;                 ///< Растровый буфер, хранит все что нарисовали
+    QPoint m_lastPoint;             ///< Предыдущее положение мыши
+    bool m_isDrawing{false};        ///< Флаг текущего состояния рисования (true, если кнопка зажата).
+    QColor m_penColor{config_gui::kDefaultPenColor};   ///< Текущий цвет пера.
+    int m_penWidth{config_gui::kDefaultPenWidth};              ///< Толщина пера в пикселях.
+};
