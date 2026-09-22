@@ -19,6 +19,8 @@ add_executable(DraftLens
         src/main.cpp
         src/gui/paint_canvas.cpp
         include/gui/paint_canvas.h
+        src/gui/main_window.cpp
+        include/gui/main_window.h
 )
 
 target_link_libraries(DraftLens PRIVATE Qt6::Widgets)

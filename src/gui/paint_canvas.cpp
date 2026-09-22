@@ -20,9 +20,15 @@ void PaintCanvas::clearCanvas() {
     update();
 }
 
-QImage PaintCanvas::getImage() const {
-    return m_image;
-}
+QImage PaintCanvas::getImage() const {return m_image;}
+
+int PaintCanvas::getPenWidth() const {return m_penWidth;}
+
+void PaintCanvas::setPenWidth(int penWidth) {m_penWidth = penWidth; update();}
+
+QColor PaintCanvas::getPenColor() const {return m_penColor;}
+
+void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; update();}
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
     QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст

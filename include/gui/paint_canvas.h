@@ -44,6 +44,30 @@ public:
      */
     QImage getImage() const;
 
+    /**
+     * @brief Возвращает текущую толщину пера в пикселях.
+     * @return Числовое значение толщины пера.
+     */
+    int getPenWidth() const;
+
+    /**
+     * @brief Устанавливает новую толщину пера.
+     * @param penWidth Новая толщина пера в пикселях.
+     */
+    void setPenWidth(int penWidth);
+
+    /**
+     * @brief Возвращает текущий цвет пера.
+     * @return Объект QColor с текущим цветом.
+     */
+    QColor getPenColor() const;
+
+    /**
+     * @brief Устанавливает новый цвет пера.
+     * @param penColor Новый цвет пера.
+     */
+    void setPenColor(const QColor& penColor);
+
 protected:                              //закрыты для внешних, но открыты для наследников
     /**
      * @brief Обработчик события отрисовки виджета.
