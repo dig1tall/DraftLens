@@ -5,7 +5,7 @@
 #include <QMainWindow>      // каркас главного окна
 #include <QScrollArea>      // виджет полос прокрутки для холста
 #include <QToolBar>         // панели и элементы управления
-#include <QSpinBox>
+
 #include <QPushButton>
 
 /**
@@ -32,13 +32,51 @@ private:
      */
     void setupCentralWidget();
 
+    /**
+    * @brief Создает виджет управления толщиной кисти (ползунок с кнопками "-" и "+")
+    * @return Указатель на сформированный QWidget
+    */
+    QWidget* createPenWidthWidget();
+
+    QWidget* createPenButton();
+
+    /**
+     * @brief Создает кнопку переключения в режим ластика
+     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @return Указатель на созданную QPushButton
+     */
+    QWidget* createEraserButton(const std::function<void(const QColor&)>& updateIndicator);
+
+    /**
+     * @brief Создает кнопку включения инструмента Заливка
+     * @return Указатель на созданный QWidget
+     */
+    QWidget* createFillButton();
+
+    /**
+     * @brief Создает палитру пресетов цвета
+     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @return Указатель на сформированный QWidget
+     */
+    QWidget* createPaletteWidget(const std::function<void(const QColor&)>& updateIndicator);
+
+    /**
+     * @brief Создает кнопку вызова диалогового окна выбора произвольного цвета (Palette...)
+     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @return Указатель на созданную QPushButton
+     */
+    QWidget* createCustomColorButton(const std::function<void(const QColor&)>& updateIndicator);
+
+    /**
+     * @brief Создает кнопку полной очистки холста
+     * @return Указатель на созданную QPushButton
+     */
+    QWidget* createClearButton();
+
+
     // Интерфейс
     PaintCanvas* m_canvas{nullptr};
     QScrollArea* m_scrollArea{nullptr};
     QToolBar* m_toolBar{nullptr};
 
-    // Элементы управления на панели
-    QSpinBox* m_penWidthSpinBox{nullptr};
-    QPushButton* m_colorButton{nullptr};
-    QPushButton* m_clearButton{nullptr};
 };

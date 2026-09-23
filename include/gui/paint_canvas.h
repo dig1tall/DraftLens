@@ -22,6 +22,14 @@ class PaintCanvas : public QWidget {    // Наследование от QWidget
 
 public:
     /**
+     * @brief Режимы работы холста
+     */
+    enum class Tool {
+        Pen,   ///< Обычное рисование кистью/ластиком
+        Fill   ///< Заливка замкнутой области (Flood Fill)
+    };
+
+    /**
      * @brief Конструктор холста рисования.
      * @param parent Указатель на родительский виджет (по умолчанию nullptr).
      */
@@ -68,6 +76,18 @@ public:
      */
     void setPenColor(const QColor& penColor);
 
+    /**
+     * @brief Возвращает текущий выбранный инструмент.
+     * @return Значение enum Tool.
+     */
+    Tool getTool() const;
+
+    /**
+     * @brief Устанавливает текущий инструмент.
+     * @param tool Новый инструмент (Pen или Fill).
+     */
+    void setTool(Tool tool);
+
 protected:                              //закрыты для внешних, но открыты для наследников
     /**
      * @brief Обработчик события отрисовки виджета.
@@ -106,9 +126,17 @@ private:
      */
     void drawLineTo(const QPoint& endPoint);
 
+    /**
+     * @brief Выполняет заливку связной области заданным цветом.
+     * @param startPos Начальные координаты для клика заливки.
+     * @param newColor Цвет, которым будет закрашена область.
+     */
+    void floodFill(const QPoint& startPos, const QColor& newColor);
+
     QImage m_image;                 ///< Растровый буфер, хранит все что нарисовали
     QPoint m_lastPoint;             ///< Предыдущее положение мыши
     bool m_isDrawing{false};        ///< Флаг текущего состояния рисования (true, если кнопка зажата).
     QColor m_penColor{config_gui::kDefaultPenColor};   ///< Текущий цвет пера.
     int m_penWidth{config_gui::kDefaultPenWidth};              ///< Толщина пера в пикселях.
+    Tool m_currentTool{Tool::Pen};  ///< Текущий активный инструмент.
 };

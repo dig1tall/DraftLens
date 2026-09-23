@@ -3,6 +3,7 @@
 #include "config.h"
 
 #include <QPainter>
+#include <QQueue>
 
 // Конструктор холста: передает родительский виджет базовому классу QWidget для управления памятью и отображения
 PaintCanvas::PaintCanvas(QWidget* parent) : QWidget(parent) {
@@ -30,6 +31,10 @@ QColor PaintCanvas::getPenColor() const {return m_penColor;}
 
 void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; update();}
 
+PaintCanvas::Tool PaintCanvas::getTool() const { return m_currentTool; }
+
+void PaintCanvas::setTool(Tool tool) { m_currentTool = tool; }
+
 void PaintCanvas::paintEvent(QPaintEvent* event) {
     QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст
     QRect dirtyRect = event->rect();    // выделяем только ту область которую необходимо перерисовать, а не всю матрицу
@@ -37,20 +42,26 @@ void PaintCanvas::paintEvent(QPaintEvent* event) {
 }
 
 void PaintCanvas::mousePressEvent(QMouseEvent* event) {
-    if (event->button() == Qt::LeftButton) {    // проверяем только какая кнопка вызвал события, button в ед числе
-        m_lastPoint = event->pos();
-        m_isDrawing = true;
+    if (event->button() == Qt::LeftButton) {
+        if (m_currentTool == Tool::Fill) {
+            // Если выбран инструмент Заливки — вызываем алгоритм
+            floodFill(event->pos(), m_penColor);
+        } else {
+            // Иначе (обычное перо / ластик) запоминаем точку и включаем флаг
+            m_lastPoint = event->pos();
+            m_isDrawing = true;
+        }
     }
 }
 
 void PaintCanvas::mouseMoveEvent(QMouseEvent* event) {
-    if ((event->buttons() & Qt::LeftButton) && (m_isDrawing)) {    // buttons в мн числе, тк могут быть зажаты и другие кнопки
+    if ((event->buttons() & Qt::LeftButton) && (m_isDrawing) && (m_currentTool == Tool::Pen)) {    // buttons в мн числе, тк могут быть зажаты и другие кнопки
         drawLineTo(event->pos());
     }
 }
 
 void PaintCanvas::mouseReleaseEvent(QMouseEvent* event) {
-    if ((event->button() == Qt::LeftButton) && (m_isDrawing)) {
+    if ((event->button() == Qt::LeftButton) && (m_isDrawing) && (m_currentTool == Tool::Pen)) {
         drawLineTo(event->pos());
         m_isDrawing = false;
     }
@@ -78,4 +89,39 @@ void PaintCanvas::drawLineTo(const QPoint& endPoint) {
 
     m_lastPoint = endPoint;             // обновление последней координаты
     update();                           // перерисовка виджета
+}
+
+void PaintCanvas::floodFill(const QPoint& startPos, const QColor& newColor) {
+    if (!m_image.rect().contains(startPos)) return;
+
+    // В формате RGB32 сравниваем цвета по rgb() для точности
+    QRgb targetColor = m_image.pixel(startPos);
+    QRgb fillColor = newColor.rgb();
+
+    if (targetColor == fillColor) return;
+
+    QQueue<QPoint> queue;
+    queue.enqueue(startPos);
+    m_image.setPixel(startPos, fillColor);
+
+    const int w = m_image.width();
+    const int h = m_image.height();
+
+    while (!queue.isEmpty()) {
+        QPoint p = queue.dequeue();
+
+        static const QPoint directions[] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+        for (const auto& dir : directions) {
+            QPoint neighbor = p + dir;
+
+            if (neighbor.x() >= 0 && neighbor.x() < w &&
+                neighbor.y() >= 0 && neighbor.y() < h) {
+                if (m_image.pixel(neighbor) == targetColor) {
+                    m_image.setPixel(neighbor, fillColor);
+                    queue.enqueue(neighbor);
+                }
+                }
+        }
+    }
+    update();
 }
