@@ -5,7 +5,7 @@
 #include <QMainWindow>      // каркас главного окна
 #include <QScrollArea>      // виджет полос прокрутки для холста
 #include <QToolBar>         // панели и элементы управления
-
+#include <QButtonGroup>
 #include <QPushButton>
 
 /**
@@ -73,10 +73,16 @@ private:
      */
     QWidget* createClearButton();
 
-
+    QWidget* createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator);
+    
     // Интерфейс
     PaintCanvas* m_canvas{nullptr};
     QScrollArea* m_scrollArea{nullptr};
     QToolBar* m_toolBar{nullptr};
+    QButtonGroup* m_toolGroup{nullptr};
 
+    QPushButton* m_penBtn{nullptr};
+    QPushButton* m_eraserBtn{nullptr};
+    QPushButton* m_fillBtn{nullptr};
+    QPushButton* m_eyedropperBtn{nullptr};
 };

@@ -26,7 +26,9 @@ public:
      */
     enum class Tool {
         Pen,   ///< Обычное рисование кистью/ластиком
-        Fill   ///< Заливка замкнутой области (Flood Fill)
+        Eraser, ///< Ластик
+        Fill,   ///< Заливка замкнутой области (Flood Fill)
+        Eyedropper ///< Пипетка
     };
 
     /**
@@ -88,6 +90,18 @@ public:
      */
     void setTool(Tool tool);
 
+    signals:
+    /**
+     * @brief Сигнал об изменении текущего инструмента (удобно для синхронизации кнопок)
+     */
+    void toolChanged(PaintCanvas::Tool tool);
+
+    /**
+     * @brief Сигнал о выборе цвета (при использовании пипетки).
+     * @param color Выбранный цвет.
+     */
+    void colorPicked(const QColor& color);
+
 protected:                              //закрыты для внешних, но открыты для наследников
     /**
      * @brief Обработчик события отрисовки виджета.
@@ -132,6 +146,11 @@ private:
      * @param newColor Цвет, которым будет закрашена область.
      */
     void floodFill(const QPoint& startPos, const QColor& newColor);
+
+    /**
+     * @brief Обновляет вид курсора мыши в зависимости от активного инструмента
+     */
+    void updateCursor();
 
     QImage m_image;                 ///< Растровый буфер, хранит все что нарисовали
     QPoint m_lastPoint;             ///< Предыдущее положение мыши

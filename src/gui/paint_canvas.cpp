@@ -13,6 +13,8 @@ PaintCanvas::PaintCanvas(QWidget* parent) : QWidget(parent) {
     m_image = QImage(QSize(config_gui::kInitialCanvasWidth, config_gui::kInitialCanvasHeight),
                     QImage::Format_RGB32);
     m_image.fill(Qt::white);
+
+    updateCursor();
 }
 
 
@@ -33,7 +35,13 @@ void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; up
 
 PaintCanvas::Tool PaintCanvas::getTool() const { return m_currentTool; }
 
-void PaintCanvas::setTool(Tool tool) { m_currentTool = tool; }
+void PaintCanvas::setTool(Tool tool) {
+    if (m_currentTool != tool) {
+        m_currentTool = tool;
+        updateCursor();
+        emit toolChanged(m_currentTool);
+    }
+}
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
     QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст
@@ -44,10 +52,16 @@ void PaintCanvas::paintEvent(QPaintEvent* event) {
 void PaintCanvas::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         if (m_currentTool == Tool::Fill) {
-            // Если выбран инструмент Заливки — вызываем алгоритм
             floodFill(event->pos(), m_penColor);
+        } else if (m_currentTool == Tool::Eyedropper) {
+            // Считываем цвет пикселя в точке клика
+            if (m_image.rect().contains(event->pos())) {
+                QColor pickedColor = m_image.pixelColor(event->pos());
+                setPenColor(pickedColor);
+                emit colorPicked(pickedColor);
+                setTool(Tool::Pen);
+            }
         } else {
-            // Иначе (обычное перо / ластик) запоминаем точку и включаем флаг
             m_lastPoint = event->pos();
             m_isDrawing = true;
         }
@@ -55,9 +69,10 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
 }
 
 void PaintCanvas::mouseMoveEvent(QMouseEvent* event) {
-    if ((event->buttons() & Qt::LeftButton) && (m_isDrawing) && (m_currentTool == Tool::Pen)) {    // buttons в мн числе, тк могут быть зажаты и другие кнопки
+    if ((event->buttons() & Qt::LeftButton) && m_isDrawing &&
+        (m_currentTool == Tool::Pen || m_currentTool == Tool::Eraser)) {
         drawLineTo(event->pos());
-    }
+        }
 }
 
 void PaintCanvas::mouseReleaseEvent(QMouseEvent* event) {
@@ -83,12 +98,16 @@ void PaintCanvas::resizeEvent(QResizeEvent* event) {
 }
 
 void PaintCanvas::drawLineTo(const QPoint& endPoint) {
-    QPainter painter(&m_image);         // рисуем внутри буфера памяти, а не на экране
-    painter.setPen(QPen(m_penColor, m_penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin)); // настройка кисти
-    painter.drawLine(m_lastPoint, endPoint);    // сам процесс рисования
+    QPainter painter(&m_image);
 
-    m_lastPoint = endPoint;             // обновление последней координаты
-    update();                           // перерисовка виджета
+    // Если активен ластик — рисуем белым (цветом холста), иначе текущим m_penColor
+    QColor activeColor = (m_currentTool == Tool::Eraser) ? Qt::white : m_penColor;
+
+    painter.setPen(QPen(activeColor, m_penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.drawLine(m_lastPoint, endPoint);
+
+    m_lastPoint = endPoint;
+    update();
 }
 
 void PaintCanvas::floodFill(const QPoint& startPos, const QColor& newColor) {
@@ -124,4 +143,19 @@ void PaintCanvas::floodFill(const QPoint& startPos, const QColor& newColor) {
         }
     }
     update();
+}
+
+void PaintCanvas::updateCursor() {
+    switch (m_currentTool) {
+        case Tool::Pen:
+            setCursor(Qt::CrossCursor);
+            break;
+        case Tool::Eraser:
+        case Tool::Fill:
+            setCursor(Qt::PointingHandCursor);
+            break;
+        case Tool::Eyedropper:
+            setCursor(Qt::CrossCursor); // Или кастомный курсор пипетки
+            break;
+    }
 }

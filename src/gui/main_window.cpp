@@ -72,37 +72,40 @@ QWidget* MainWindow::createPenWidthWidget() {
 }
 
 QWidget* MainWindow::createPenButton() {
-    QPushButton* penBtn = new QPushButton("Pen", this);
-    penBtn->setFixedWidth(55);
+    m_penBtn = new QPushButton("Pen", this);
+    m_penBtn->setFixedWidth(55);
+    m_penBtn->setCheckable(true);
+    m_penBtn->setChecked(true); // Перо выбрано по умолчанию
 
-    connect(penBtn, &QPushButton::clicked, this, [this]() {
+    connect(m_penBtn, &QPushButton::clicked, this, [this]() {
         m_canvas->setTool(PaintCanvas::Tool::Pen);
     });
 
-    return penBtn;
+    return m_penBtn;
 }
 
 QWidget* MainWindow::createEraserButton(const std::function<void(const QColor&)>& updateIndicator) {
-    QPushButton* eraserBtn = new QPushButton("Eraser", this);
-    eraserBtn->setFixedWidth(65);
+    m_eraserBtn = new QPushButton("Eraser", this);
+    m_eraserBtn->setFixedWidth(65);
+    m_eraserBtn->setCheckable(true);
 
-    connect(eraserBtn, &QPushButton::clicked, this, [this, updateIndicator]() {
-        m_canvas->setPenColor(Qt::white);
-        updateIndicator(Qt::white);
+    connect(m_eraserBtn, &QPushButton::clicked, this, [this]() {
+        m_canvas->setTool(PaintCanvas::Tool::Eraser);
     });
 
-    return eraserBtn;
+    return m_eraserBtn;
 }
 
 QWidget* MainWindow::createFillButton() {
-    QPushButton* fillBtn = new QPushButton("Fill", this);
-    fillBtn->setFixedWidth(55);
+    m_fillBtn = new QPushButton("Fill", this);
+    m_fillBtn->setFixedWidth(55);
+    m_fillBtn->setCheckable(true);
 
-    connect(fillBtn, &QPushButton::clicked, this, [this]() {
+    connect(m_fillBtn, &QPushButton::clicked, this, [this]() {
         m_canvas->setTool(PaintCanvas::Tool::Fill);
     });
 
-    return fillBtn;
+    return m_fillBtn;
 }
 
 QWidget* MainWindow::createPaletteWidget(const std::function<void(const QColor&)>& updateIndicator) {
@@ -157,7 +160,22 @@ QWidget* MainWindow::createClearButton() {
     return clearButton;
 }
 
+QWidget* MainWindow::createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator) {
+    m_eyedropperBtn = new QPushButton("Picker", this);
+    m_eyedropperBtn->setFixedWidth(60);
+    m_eyedropperBtn->setCheckable(true);
 
+    connect(m_eyedropperBtn, &QPushButton::clicked, this, [this]() {
+        m_canvas->setTool(PaintCanvas::Tool::Eyedropper);
+    });
+
+    // Когда пипетка считывает цвет с холста, обновляем индикатор цвета
+    connect(m_canvas, &PaintCanvas::colorPicked, this, [updateIndicator](const QColor& color) {
+        updateIndicator(color);
+    });
+
+    return m_eyedropperBtn;
+}
 
 void MainWindow::setupToolBar() {
     m_toolBar = addToolBar("Toolbar");
@@ -182,10 +200,24 @@ void MainWindow::setupToolBar() {
     updateIndicator(config_gui::kDefaultPenColor);
     m_toolBar->addWidget(currentColorIndicator);
 
-    m_toolBar->addWidget(createPenButton());               // <--- Кнопка Pen
-    // Eraser
-    m_toolBar->addWidget(createEraserButton(updateIndicator));
-    m_toolBar->addWidget(createFillButton());
+    // Группа эксклюзивных кнопок для инструментов
+    m_toolGroup = new QButtonGroup(this);
+    m_toolGroup->setExclusive(true);
+
+    QWidget* penWidget = createPenButton();
+    QWidget* eraserWidget = createEraserButton(updateIndicator);
+    QWidget* fillWidget = createFillButton();
+    QWidget* eyedropperWidget = createEyedropperButton(updateIndicator);
+
+    m_toolGroup->addButton(m_penBtn);
+    m_toolGroup->addButton(m_eraserBtn);
+    m_toolGroup->addButton(m_fillBtn);
+    m_toolGroup->addButton(m_eyedropperBtn);
+
+    m_toolBar->addWidget(penWidget);
+    m_toolBar->addWidget(eraserWidget);
+    m_toolBar->addWidget(fillWidget);
+    m_toolBar->addWidget(eyedropperWidget); // <--- Пипетка сразу после заливки
     m_toolBar->addSeparator();
 
     // Clear
@@ -197,5 +229,21 @@ void MainWindow::setupToolBar() {
     m_toolBar->addWidget(createCustomColorButton(updateIndicator));
     m_toolBar->addSeparator();
 
-
+    // Синхронизация подсветки кнопок при смене инструмента
+    connect(m_canvas, &PaintCanvas::toolChanged, this, [this](PaintCanvas::Tool tool) {
+        switch (tool) {
+            case PaintCanvas::Tool::Pen:
+                m_penBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Eraser:
+                m_eraserBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Fill:
+                m_fillBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Eyedropper:
+                m_eyedropperBtn->setChecked(true);
+                break;
+        }
+    });
 }
