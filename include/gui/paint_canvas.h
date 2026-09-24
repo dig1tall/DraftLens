@@ -9,6 +9,7 @@
 #include <QImage>       // класс для хранения растрового изображения
 #include <QColor>       // класс для хранения цвета пера
 #include <QPoint>       // класс для хранения координат курсора
+#include <QStack>
 
 /**
  * @class PaintCanvas
@@ -47,6 +48,11 @@ public:
      */
 
     void clearCanvas();
+
+    void undo();
+    void redo();
+    bool canUndo() const;
+    bool canRedo() const;
 
     /**
      * @brief Возвращает текущую копию растрового изображения холста.
@@ -152,10 +158,18 @@ private:
      */
     void updateCursor();
 
+    /**
+     * @brief Сохраняет текущее состояние холста в стек отмены перед новым действием
+     */
+    void saveState();
+
     QImage m_image;                 ///< Растровый буфер, хранит все что нарисовали
     QPoint m_lastPoint;             ///< Предыдущее положение мыши
     bool m_isDrawing{false};        ///< Флаг текущего состояния рисования (true, если кнопка зажата).
     QColor m_penColor{config_gui::kDefaultPenColor};   ///< Текущий цвет пера.
     int m_penWidth{config_gui::kDefaultPenWidth};              ///< Толщина пера в пикселях.
     Tool m_currentTool{Tool::Pen};  ///< Текущий активный инструмент.
+
+    QStack<QImage> m_undoStack;
+    QStack<QImage> m_redoStack;
 };

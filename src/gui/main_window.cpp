@@ -6,6 +6,8 @@
 #include <QLabel>
 #include <QSlider>
 #include <QHBoxLayout>
+#include <QShortcut>
+#include <QKeySequence>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -13,6 +15,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
     setupCentralWidget();
     setupToolBar();
+    setupShortcuts();
 }
 
 void MainWindow::setupCentralWidget() {
@@ -177,9 +180,45 @@ QWidget* MainWindow::createEyedropperButton(const std::function<void(const QColo
     return m_eyedropperBtn;
 }
 
+void MainWindow::setupShortcuts() {
+    // Ctrl+Z
+    QShortcut* undoShortcut = new QShortcut(QKeySequence::Undo, this);
+    undoShortcut->setContext(Qt::ApplicationShortcut);
+    connect(undoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::undo);
+
+    // Ctrl+Y / Ctrl+Shift+Z
+    QShortcut* redoShortcut = new QShortcut(QKeySequence::Redo, this);
+    redoShortcut->setContext(Qt::ApplicationShortcut);
+    connect(redoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::redo);
+}
+
+QWidget* MainWindow::createUndoRedoWidget() {
+    QWidget* container = new QWidget(this);
+    QHBoxLayout* layout = new QHBoxLayout(container);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(4);
+
+    QPushButton* undoBtn = new QPushButton("Undo", this);
+    undoBtn->setFixedWidth(50);
+    connect(undoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::undo);
+
+    QPushButton* redoBtn = new QPushButton("Redo", this);
+    redoBtn->setFixedWidth(50);
+    connect(redoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::redo);
+
+    layout->addWidget(undoBtn);
+    layout->addWidget(redoBtn);
+
+    return container;
+}
+
 void MainWindow::setupToolBar() {
     m_toolBar = addToolBar("Toolbar");
     m_toolBar->setMovable(false);
+
+    // Undo / Redo
+    m_toolBar->addWidget(createUndoRedoWidget());
+    m_toolBar->addSeparator();
 
     // Width
     m_toolBar->addWidget(createPenWidthWidget());

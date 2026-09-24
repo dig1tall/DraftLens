@@ -73,8 +73,25 @@ private:
      */
     QWidget* createClearButton();
 
+    /**
+     * @brief Создает кнопку включения инструмента «Пипетка» (Eyedropper)
+     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @return Указатель на созданную QPushButton
+     */
     QWidget* createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator);
-    
+
+    /**
+     * @brief Создает виджет с кнопками отмены и повтора действий (Undo / Redo)
+     * @return Указатель на созданный QWidget, содержащий кнопки управления историей
+     */
+    QWidget* createUndoRedoWidget(); // Создает кнопки Undo / Redo
+
+    /**
+     * @brief Настраивает горячие клавиши (хоткеи) для быстрого доступа к функциям
+     * @details Регистрирует стандартные комбинации клавиш (например, Ctrl+Z для Undo / Ctrl+Y для Redo)
+     */
+    void setupShortcuts();          // Настройка хоткеев Ctrl+Z / Ctrl+Y
+
     // Интерфейс
     PaintCanvas* m_canvas{nullptr};
     QScrollArea* m_scrollArea{nullptr};

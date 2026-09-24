@@ -18,6 +18,8 @@ namespace config_gui {
 
     inline constexpr int kDefaultWindowWidth = 1024;
     inline constexpr int kDefaultWindowHeight = 768;
+
+    inline constexpr int kMaxUndoSteps = 10;
 }
 
 /**

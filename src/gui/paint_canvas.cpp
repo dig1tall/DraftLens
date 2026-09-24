@@ -23,6 +23,26 @@ void PaintCanvas::clearCanvas() {
     update();
 }
 
+void PaintCanvas::undo() {
+    if (m_undoStack.isEmpty()) return;
+
+    m_redoStack.push(m_image);
+    m_image = m_undoStack.pop();
+    update();
+}
+
+void PaintCanvas::redo() {
+    if (m_redoStack.isEmpty()) return;
+
+    m_undoStack.push(m_image);
+    m_image = m_redoStack.pop();
+    update();
+}
+
+bool PaintCanvas::canUndo() const { return !m_undoStack.isEmpty(); }
+
+bool PaintCanvas::canRedo() const { return !m_redoStack.isEmpty(); }
+
 QImage PaintCanvas::getImage() const {return m_image;}
 
 int PaintCanvas::getPenWidth() const {return m_penWidth;}
@@ -62,6 +82,7 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
                 setTool(Tool::Pen);
             }
         } else {
+            saveState();
             m_lastPoint = event->pos();
             m_isDrawing = true;
         }
@@ -158,4 +179,13 @@ void PaintCanvas::updateCursor() {
             setCursor(Qt::CrossCursor); // Или кастомный курсор пипетки
             break;
     }
+}
+
+void PaintCanvas::saveState() {
+    m_undoStack.push(m_image);
+    if (m_undoStack.size() > config_gui::kMaxUndoSteps) {
+        m_undoStack.removeFirst();
+    }
+    // При совершении нового действия ветка Redo очищается
+    m_redoStack.clear();
 }
