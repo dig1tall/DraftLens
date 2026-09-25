@@ -72,6 +72,7 @@ void PaintCanvas::paintEvent(QPaintEvent* event) {
 void PaintCanvas::mousePressEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton) {
         if (m_currentTool == Tool::Fill) {
+            saveState();
             floodFill(event->pos(), m_penColor);
         } else if (m_currentTool == Tool::Eyedropper) {
             // Считываем цвет пикселя в точке клика
