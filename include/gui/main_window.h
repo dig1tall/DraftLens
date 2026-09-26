@@ -9,97 +9,139 @@
 #include <QPushButton>
 
 /**
- * @brief Главное окно приложения.
+ * @brief Главное окно приложения DraftLens.
  *
- * Управляет компоновкой интерфейса, панелью инструментов
+ * Управляет компоновкой интерфейса, главным меню, панелью инструментов
  * и содержит холст PaintCanvas внутри области прокрутки.
  */
 class MainWindow : public QMainWindow {
     Q_OBJECT
 
 public:
+    /**
+     * @brief Конструктор главного окна.
+     * @param parent Указатель на родительский виджет.
+     */
     explicit MainWindow(QWidget *parent = nullptr);
+
+    /**
+     * @brief Виртуальный деструктор по умолчанию.
+     */
     ~MainWindow() override = default;
 
 private:
-    /**
-     * @brief Настройка панели инструментов
-     */
-    void setupToolBar();
-
+    // ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА
     /**
      * @brief Настройка центрального виджета
      */
     void setupCentralWidget();
 
     /**
+     * @brief Настройка панели инструментов
+     */
+    void setupToolBar();
+
+    /**
+     * @brief Настраивает верхнее меню приложения (MenuBar).
+     */
+    void setupMenuBar();
+
+    /**
+     * @brief Настраивает глобальные горячие клавиши (Shortcuts).
+     */
+    void setupShortcuts();          // Настройка хоткеев Ctrl+Z / Ctrl+Y
+
+
+    // СОЗДАНИЕ КОМПОНЕНТОВ
+    /**
+     * @brief Создает виджет с кнопками отмены и повтора действий (Undo / Redo)
+     */
+    QWidget* createUndoRedoWidget(); // Создает кнопки Undo / Redo
+
+    /**
     * @brief Создает виджет управления толщиной кисти (ползунок с кнопками "-" и "+")
-    * @return Указатель на сформированный QWidget
     */
     QWidget* createPenWidthWidget();
 
+    /**
+     * @brief Создает кнопку выбора инструмента «Перо».
+     */
     QWidget* createPenButton();
 
     /**
      * @brief Создает кнопку переключения в режим ластика
      * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
-     * @return Указатель на созданную QPushButton
      */
     QWidget* createEraserButton(const std::function<void(const QColor&)>& updateIndicator);
 
     /**
      * @brief Создает кнопку включения инструмента Заливка
-     * @return Указатель на созданный QWidget
      */
     QWidget* createFillButton();
 
     /**
+     * @brief Создает кнопку включения инструмента «Пипетка» (Eyedropper)
+     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     */
+    QWidget* createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator);
+
+    /**
+     * @brief Создает кнопку полной очистки холста
+     */
+    QWidget* createClearButton();
+
+    /**
      * @brief Создает палитру пресетов цвета
      * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
-     * @return Указатель на сформированный QWidget
      */
     QWidget* createPaletteWidget(const std::function<void(const QColor&)>& updateIndicator);
 
     /**
      * @brief Создает кнопку вызова диалогового окна выбора произвольного цвета (Palette...)
      * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
-     * @return Указатель на созданную QPushButton
      */
     QWidget* createCustomColorButton(const std::function<void(const QColor&)>& updateIndicator);
 
+
+    // ОБРАБОТЧИК ДЕЙСТВИЙ МЕНЮ
     /**
-     * @brief Создает кнопку полной очистки холста
-     * @return Указатель на созданную QPushButton
+     * @brief Создает новое чистое изображение (сбрасывает холст и путь к файлу).
      */
-    QWidget* createClearButton();
+    void newImage();
 
     /**
-     * @brief Создает кнопку включения инструмента «Пипетка» (Eyedropper)
-     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
-     * @return Указатель на созданную QPushButton
+     * @brief Вызывает диалог открытия файла изображения.
      */
-    QWidget* createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator);
+    void openFile();
 
     /**
-     * @brief Создает виджет с кнопками отмены и повтора действий (Undo / Redo)
-     * @return Указатель на созданный QWidget, содержащий кнопки управления историей
+     * @brief Сохраняет текущее изображение в имеющийся файл.
+     * @return true, если сохранение прошло успешно.
      */
-    QWidget* createUndoRedoWidget(); // Создает кнопки Undo / Redo
+    bool saveFile();
 
     /**
-     * @brief Настраивает горячие клавиши (хоткеи) для быстрого доступа к функциям
-     * @details Регистрирует стандартные комбинации клавиш (например, Ctrl+Z для Undo / Ctrl+Y для Redo)
+     * @brief Вызывает диалог "Сохранить как..." для сохранения изображения.
+     * @return true, если сохранение прошло успешно.
      */
-    void setupShortcuts();          // Настройка хоткеев Ctrl+Z / Ctrl+Y
+    bool saveFileAs();
+
+    /**
+     * @brief Отображает диалоговое окно «О программе».
+     */
+    void showAboutDialog();
+
 
     // Интерфейс
-    PaintCanvas* m_canvas{nullptr};
-    QScrollArea* m_scrollArea{nullptr};
-    QToolBar* m_toolBar{nullptr};
-    QButtonGroup* m_toolGroup{nullptr};
+    PaintCanvas* m_canvas{nullptr}; ///< Виджет интерактивного холста
+    QScrollArea* m_scrollArea{nullptr}; ///< Область прокрутки для холста
+    QToolBar* m_toolBar{nullptr}; ///< Главная панель инструментов
+    QButtonGroup* m_toolGroup{nullptr}; ///< Группа эксклюзивного выбора инструментов
 
-    QPushButton* m_penBtn{nullptr};
-    QPushButton* m_eraserBtn{nullptr};
-    QPushButton* m_fillBtn{nullptr};
-    QPushButton* m_eyedropperBtn{nullptr};
+    QPushButton* m_penBtn{nullptr}; ///< Кнопка инструмента «Перо»
+    QPushButton* m_eraserBtn{nullptr}; ///< Кнопка инструмента «Ластик»
+    QPushButton* m_fillBtn{nullptr}; ///< Кнопка инструмента «Заливка»
+    QPushButton* m_eyedropperBtn{nullptr}; ///< Кнопка инструмента «Пипетка»
+
+    QString m_currentFilePath; ///< Кнопка инструмента «Пипетка»
 };

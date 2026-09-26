@@ -4,7 +4,6 @@
 
 #include <QWidget>      // базовый класс для всех элементов, от которого наследуем наше окно и холст
 #include <QPainter>     // содержит основные методы для рисования
-#include <QMouseEvent>  // класс событий мыши
 #include <QResizeEvent> // класс для корректной обработки растягивания окна
 #include <QImage>       // класс для хранения растрового изображения
 #include <QColor>       // класс для хранения цвета пера
@@ -12,7 +11,6 @@
 #include <QStack>
 
 /**
- * @class PaintCanvas
  * @brief Виджет холста для интерактивного рисования мышью.
  *
  * Класс предоставляет возможность рисования графических линий на растровом
@@ -26,10 +24,10 @@ public:
      * @brief Режимы работы холста
      */
     enum class Tool {
-        Pen,   ///< Обычное рисование кистью/ластиком
-        Eraser, ///< Ластик
-        Fill,   ///< Заливка замкнутой области (Flood Fill)
-        Eyedropper ///< Пипетка
+        Pen,        ///< Обычное рисование кистью/ластиком
+        Eraser,     ///< Ластик
+        Fill,       ///< Заливка замкнутой области (Flood Fill)
+        Eyedropper  ///< Пипетка
     };
 
     /**
@@ -43,22 +41,18 @@ public:
      */
     ~PaintCanvas() override = default;
 
+    // ГЕТТЕРЫ И СЕТТЕРЫ
     /**
-     * @brief Очищает холст, заливая буфер белым цветом.
+     * @brief Возвращает текущий выбранный инструмент.
+     * @return Значение enum Tool.
      */
-
-    void clearCanvas();
-
-    void undo();
-    void redo();
-    bool canUndo() const;
-    bool canRedo() const;
+    Tool getTool() const;
 
     /**
-     * @brief Возвращает текущую копию растрового изображения холста.
-     * @return Объект QImage с нарисованным содержимым.
+     * @brief Устанавливает текущий инструмент.
+     * @param tool Новый инструмент.
      */
-    QImage getImage() const;
+    void setTool(Tool tool);
 
     /**
      * @brief Возвращает текущую толщину пера в пикселях.
@@ -85,18 +79,58 @@ public:
     void setPenColor(const QColor& penColor);
 
     /**
-     * @brief Возвращает текущий выбранный инструмент.
-     * @return Значение enum Tool.
+     * @brief Возвращает текущую копию растрового изображения холста.
+     * @return Объект QImage с нарисованным содержимым.
      */
-    Tool getTool() const;
+    QImage getImage() const;
+
+    // ФАЙЛОВЫЕ
+    /**
+     * @brief Загружает изображение из файла на холст.
+     * @param filePath Путь к файлу изображения.
+     * @return true, если изображение успешно загружено; иначе false.
+     */
+    bool loadImage(const QString& filePath);
 
     /**
-     * @brief Устанавливает текущий инструмент.
-     * @param tool Новый инструмент (Pen или Fill).
+     * @brief Сохраняет текущее содержимое холста в файл.
+     * @param filePath Путь для сохранения файла.
+     * @param format Формат файла (например, "PNG", "JPG"). Если nullptr, формат определяется по расширению файла.
+     * @return true, если изображение успешно сохранено; иначе false.
      */
-    void setTool(Tool tool);
+    bool saveImage(const QString& filePath, const char* format = nullptr) const;
 
-    signals:
+    // ИСТОРИЯ И ОЧИСТКА
+    /**
+     * @brief Очищает холст, заливая буфер белым цветом.
+     */
+    void clearCanvas();
+
+    /**
+    * @brief Отменяет последнее совершенное действие (Undo).
+    * @details Возвращает состояние холста к предыдущему шагу из истории изменений.
+    */
+    void undo();
+
+    /**
+     * @brief Повторяет ранее отмененное действие (Redo).
+     * @details Восстанавливает состояние холста, которое было отменено методом undo().
+     */
+    void redo();
+
+    /**
+     * @brief Проверяет возможность отмены действия.
+     * @return true, если в истории есть действия для отмены; иначе false.
+     */
+    bool canUndo() const;
+
+    /**
+     * @brief Проверяет возможность повтора действия.
+     * @return true, если есть отмененные действия, которые можно восстановить; иначе false.
+     */
+    bool canRedo() const;
+
+signals:
     /**
      * @brief Сигнал об изменении текущего инструмента (удобно для синхронизации кнопок)
      */
@@ -109,34 +143,12 @@ public:
     void colorPicked(const QColor& color);
 
 protected:                              //закрыты для внешних, но открыты для наследников
-    /**
-     * @brief Обработчик события отрисовки виджета.
-     * @param event Параметры события отрисовки Qt.
-     */
+    // Обработчики событий Qt
+
     void paintEvent(QPaintEvent* event) override;       // override переопределяет базовую функцию
-
-    /**
-     * @brief Обработчик нажатия кнопки мыши.
-     * @param event Параметры события мыши.
-     */
     void mousePressEvent(QMouseEvent* event) override;
-
-    /**
-     * @brief Обработчик перемещения мыши с зажатой кнопкой.
-     * @param event Параметры события мыши.
-     */
     void mouseMoveEvent(QMouseEvent* event) override;
-
-    /**
-     * @brief Обработчик отпускания кнопки мыши.
-     * @param event Параметры события мыши.
-     */
     void mouseReleaseEvent(QMouseEvent* event) override;
-
-    /**
-     * @brief Обработчик изменения размеров холста.
-     * @param event Параметры события изменения размера.
-     */
     void resizeEvent(QResizeEvent* event) override;
 
 private:
@@ -163,13 +175,14 @@ private:
      */
     void saveState();
 
-    QImage m_image;                 ///< Растровый буфер, хранит все что нарисовали
-    QPoint m_lastPoint;             ///< Предыдущее положение мыши
-    bool m_isDrawing{false};        ///< Флаг текущего состояния рисования (true, если кнопка зажата).
-    QColor m_penColor{config_gui::kDefaultPenColor};   ///< Текущий цвет пера.
-    int m_penWidth{config_gui::kDefaultPenWidth};              ///< Толщина пера в пикселях.
-    Tool m_currentTool{Tool::Pen};  ///< Текущий активный инструмент.
+    QImage m_image; ///< Растровый буфер, хранит все что нарисовали
+    QPoint m_lastPoint; ///< Предыдущее положение мыши
+    bool m_isDrawing{false}; ///< Флаг текущего состояния рисования (true, если кнопка зажата).
 
-    QStack<QImage> m_undoStack;
-    QStack<QImage> m_redoStack;
+    Tool m_currentTool{Tool::Pen}; ///< Текущий активный инструмент.
+    QColor m_penColor{config_gui::kDefaultPenColor}; ///< Текущий цвет пера.
+    int m_penWidth{config_gui::kDefaultPenWidth}; ///< Толщина пера в пикселях.
+
+    QStack<QImage> m_undoStack; ///< Стек истории состояний холста для отмены действий (Undo).
+    QStack<QImage> m_redoStack; ///< Стек отмененных состояний холста для их повтора (Redo).
 };

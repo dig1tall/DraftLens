@@ -18,6 +18,47 @@ PaintCanvas::PaintCanvas(QWidget* parent) : QWidget(parent) {
 }
 
 
+PaintCanvas::Tool PaintCanvas::getTool() const { return m_currentTool; }
+
+void PaintCanvas::setTool(Tool tool) {
+    if (m_currentTool != tool) {
+        m_currentTool = tool;
+        updateCursor();
+        emit toolChanged(m_currentTool);
+    }
+}
+
+int PaintCanvas::getPenWidth() const {return m_penWidth;}
+
+void PaintCanvas::setPenWidth(int penWidth) {m_penWidth = penWidth; update();}
+
+QColor PaintCanvas::getPenColor() const {return m_penColor;}
+
+void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; update();}
+
+QImage PaintCanvas::getImage() const {return m_image;}
+
+
+bool PaintCanvas::loadImage(const QString& filePath) {
+    QImage loadedImage;
+    if (!loadedImage.load(filePath)) {
+        return false;
+    }
+
+    saveState(); // Сохраняем предыдущий холст в Undo перед загрузкой нового изображения
+
+    // Приводим к нашему формату RGB32 и задаем размер холста под картинку или подгоняем
+    m_image = loadedImage.convertToFormat(QImage::Format_RGB32);
+    setFixedSize(m_image.size());
+    update();
+    return true;
+}
+
+bool PaintCanvas::saveImage(const QString& filePath, const char* format) const {
+    return m_image.save(filePath, format);
+}
+
+
 void PaintCanvas::clearCanvas() {
     m_image.fill(Qt::white);
     update();
@@ -43,25 +84,6 @@ bool PaintCanvas::canUndo() const { return !m_undoStack.isEmpty(); }
 
 bool PaintCanvas::canRedo() const { return !m_redoStack.isEmpty(); }
 
-QImage PaintCanvas::getImage() const {return m_image;}
-
-int PaintCanvas::getPenWidth() const {return m_penWidth;}
-
-void PaintCanvas::setPenWidth(int penWidth) {m_penWidth = penWidth; update();}
-
-QColor PaintCanvas::getPenColor() const {return m_penColor;}
-
-void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; update();}
-
-PaintCanvas::Tool PaintCanvas::getTool() const { return m_currentTool; }
-
-void PaintCanvas::setTool(Tool tool) {
-    if (m_currentTool != tool) {
-        m_currentTool = tool;
-        updateCursor();
-        emit toolChanged(m_currentTool);
-    }
-}
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
     QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст
@@ -118,6 +140,7 @@ void PaintCanvas::resizeEvent(QResizeEvent* event) {
     }
     QWidget::resizeEvent(event); // базовая реализация родительского класса для корректного завершения обработки
 }
+
 
 void PaintCanvas::drawLineTo(const QPoint& endPoint) {
     QPainter painter(&m_image);

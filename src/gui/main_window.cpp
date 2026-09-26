@@ -8,6 +8,11 @@
 #include <QHBoxLayout>
 #include <QShortcut>
 #include <QKeySequence>
+#include <QMessageBox>
+#include <QFileDialog>
+#include <QMenuBar>
+#include <QMenu>
+#include <QAction>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -15,6 +20,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
     setupCentralWidget();
     setupToolBar();
+    setupMenuBar();
     setupShortcuts();
 }
 
@@ -29,6 +35,151 @@ void MainWindow::setupCentralWidget() {
     m_scrollArea->setWidgetResizable(false);
 
     setCentralWidget(m_scrollArea);
+}
+
+void MainWindow::setupToolBar() {
+    m_toolBar = addToolBar("Toolbar");
+    m_toolBar->setMovable(false);
+
+    // Undo / Redo
+    m_toolBar->addWidget(createUndoRedoWidget());
+    m_toolBar->addSeparator();
+
+    // Width
+    m_toolBar->addWidget(createPenWidthWidget());
+    m_toolBar->addSeparator();
+
+    // Color
+    m_toolBar->addWidget(new QLabel("Color: ", this));
+
+    QLabel* currentColorIndicator = new QLabel(this);
+    currentColorIndicator->setFixedSize(20, 20);
+
+    auto updateIndicator = [currentColorIndicator](const QColor& color) {
+        currentColorIndicator->setStyleSheet(QString(
+            "border: 2px solid #ffffff; border-radius: 3px; background-color: %1;"
+        ).arg(color.name()));
+    };
+
+    updateIndicator(config_gui::kDefaultPenColor);
+    m_toolBar->addWidget(currentColorIndicator);
+
+    // Группа эксклюзивных кнопок для инструментов
+    m_toolGroup = new QButtonGroup(this);
+    m_toolGroup->setExclusive(true);
+
+    QWidget* penWidget = createPenButton();
+    QWidget* eraserWidget = createEraserButton(updateIndicator);
+    QWidget* fillWidget = createFillButton();
+    QWidget* eyedropperWidget = createEyedropperButton(updateIndicator);
+
+    m_toolGroup->addButton(m_penBtn);
+    m_toolGroup->addButton(m_eraserBtn);
+    m_toolGroup->addButton(m_fillBtn);
+    m_toolGroup->addButton(m_eyedropperBtn);
+
+    m_toolBar->addWidget(penWidget);
+    m_toolBar->addWidget(eraserWidget);
+    m_toolBar->addWidget(fillWidget);
+    m_toolBar->addWidget(eyedropperWidget); // <--- Пипетка сразу после заливки
+    m_toolBar->addSeparator();
+
+    // Clear
+    m_toolBar->addWidget(createClearButton());
+    m_toolBar->addSeparator();
+
+    // Palette
+    m_toolBar->addWidget(createPaletteWidget(updateIndicator));
+    m_toolBar->addWidget(createCustomColorButton(updateIndicator));
+    m_toolBar->addSeparator();
+
+    // Синхронизация подсветки кнопок при смене инструмента
+    connect(m_canvas, &PaintCanvas::toolChanged, this, [this](PaintCanvas::Tool tool) {
+        switch (tool) {
+            case PaintCanvas::Tool::Pen:
+                m_penBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Eraser:
+                m_eraserBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Fill:
+                m_fillBtn->setChecked(true);
+                break;
+            case PaintCanvas::Tool::Eyedropper:
+                m_eyedropperBtn->setChecked(true);
+                break;
+        }
+    });
+}
+
+
+void MainWindow::setupMenuBar() {
+    QMenuBar* bar = menuBar();
+
+    // === Menu: File ===
+    QMenu* fileMenu = bar->addMenu("&File");
+
+    QAction* newAct = fileMenu->addAction("&New Image");
+    newAct->setShortcut(QKeySequence::New); // Ctrl+N
+    connect(newAct, &QAction::triggered, this, &MainWindow::newImage);
+
+    QAction* openAct = fileMenu->addAction("&Open...");
+    openAct->setShortcut(QKeySequence::Open); // Ctrl+O
+    connect(openAct, &QAction::triggered, this, &MainWindow::openFile);
+
+    fileMenu->addSeparator();
+
+    QAction* saveAct = fileMenu->addAction("&Save");
+    saveAct->setShortcut(QKeySequence::Save); // Ctrl+S
+    connect(saveAct, &QAction::triggered, this, &MainWindow::saveFile);
+
+    QAction* saveAsAct = fileMenu->addAction("Save &As...");
+    saveAsAct->setShortcut(QKeySequence::SaveAs); // Ctrl+Shift+S
+    connect(saveAsAct, &QAction::triggered, this, &MainWindow::saveFileAs);
+
+    fileMenu->addSeparator();
+
+    QAction* exitAct = fileMenu->addAction("E&xit");
+    exitAct->setShortcut(QKeySequence::Quit); // Ctrl+Q / Alt+F4
+    connect(exitAct, &QAction::triggered, this, &QWidget::close);
+
+    // === Menu: Help ===
+    QMenu* helpMenu = bar->addMenu("&Help");
+
+    QAction* aboutAct = helpMenu->addAction("&About DraftLens");
+    connect(aboutAct, &QAction::triggered, this, &MainWindow::showAboutDialog);
+}
+
+void MainWindow::setupShortcuts() {
+    // Ctrl+Z
+    QShortcut* undoShortcut = new QShortcut(QKeySequence::Undo, this);
+    undoShortcut->setContext(Qt::ApplicationShortcut);
+    connect(undoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::undo);
+
+    // Ctrl+Y / Ctrl+Shift+Z
+    QShortcut* redoShortcut = new QShortcut(QKeySequence::Redo, this);
+    redoShortcut->setContext(Qt::ApplicationShortcut);
+    connect(redoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::redo);
+}
+
+QWidget* MainWindow::createUndoRedoWidget() {
+    QWidget* container = new QWidget(this);
+    QHBoxLayout* layout = new QHBoxLayout(container);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(4);
+
+    QPushButton* undoBtn = new QPushButton("Undo", this);
+    undoBtn->setFixedWidth(50);
+    connect(undoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::undo);
+
+    QPushButton* redoBtn = new QPushButton("Redo", this);
+    redoBtn->setFixedWidth(50);
+    connect(redoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::redo);
+
+    layout->addWidget(undoBtn);
+    layout->addWidget(redoBtn);
+
+    return container;
 }
 
 QWidget* MainWindow::createPenWidthWidget() {
@@ -111,6 +262,29 @@ QWidget* MainWindow::createFillButton() {
     return m_fillBtn;
 }
 
+QWidget* MainWindow::createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator) {
+    m_eyedropperBtn = new QPushButton("Picker", this);
+    m_eyedropperBtn->setFixedWidth(60);
+    m_eyedropperBtn->setCheckable(true);
+
+    connect(m_eyedropperBtn, &QPushButton::clicked, this, [this]() {
+        m_canvas->setTool(PaintCanvas::Tool::Eyedropper);
+    });
+
+    // Когда пипетка считывает цвет с холста, обновляем индикатор цвета
+    connect(m_canvas, &PaintCanvas::colorPicked, this, [updateIndicator](const QColor& color) {
+        updateIndicator(color);
+    });
+
+    return m_eyedropperBtn;
+}
+
+QWidget* MainWindow::createClearButton() {
+    QPushButton* clearButton = new QPushButton("Clear", this);
+    connect(clearButton, &QPushButton::clicked, m_canvas, &PaintCanvas::clearCanvas);
+    return clearButton;
+}
+
 QWidget* MainWindow::createPaletteWidget(const std::function<void(const QColor&)>& updateIndicator) {
     const QList<QColor> colors = {
         Qt::black, Qt::darkGray, Qt::red, Qt::green,
@@ -157,132 +331,95 @@ QWidget* MainWindow::createCustomColorButton(const std::function<void(const QCol
     return customColorBtn;
 }
 
-QWidget* MainWindow::createClearButton() {
-    QPushButton* clearButton = new QPushButton("Clear", this);
-    connect(clearButton, &QPushButton::clicked, m_canvas, &PaintCanvas::clearCanvas);
-    return clearButton;
-}
+void MainWindow::newImage() {
+    const QMessageBox::StandardButton reply = QMessageBox::question(
+        this,
+        "Save Changes?",
+        "Do you want to save the current image before creating a new one?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel
+    );
 
-QWidget* MainWindow::createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator) {
-    m_eyedropperBtn = new QPushButton("Picker", this);
-    m_eyedropperBtn->setFixedWidth(60);
-    m_eyedropperBtn->setCheckable(true);
+    if (reply == QMessageBox::Cancel) {
+        return;
+    }
 
-    connect(m_eyedropperBtn, &QPushButton::clicked, this, [this]() {
-        m_canvas->setTool(PaintCanvas::Tool::Eyedropper);
-    });
-
-    // Когда пипетка считывает цвет с холста, обновляем индикатор цвета
-    connect(m_canvas, &PaintCanvas::colorPicked, this, [updateIndicator](const QColor& color) {
-        updateIndicator(color);
-    });
-
-    return m_eyedropperBtn;
-}
-
-void MainWindow::setupShortcuts() {
-    // Ctrl+Z
-    QShortcut* undoShortcut = new QShortcut(QKeySequence::Undo, this);
-    undoShortcut->setContext(Qt::ApplicationShortcut);
-    connect(undoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::undo);
-
-    // Ctrl+Y / Ctrl+Shift+Z
-    QShortcut* redoShortcut = new QShortcut(QKeySequence::Redo, this);
-    redoShortcut->setContext(Qt::ApplicationShortcut);
-    connect(redoShortcut, &QShortcut::activated, m_canvas, &PaintCanvas::redo);
-}
-
-QWidget* MainWindow::createUndoRedoWidget() {
-    QWidget* container = new QWidget(this);
-    QHBoxLayout* layout = new QHBoxLayout(container);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(4);
-
-    QPushButton* undoBtn = new QPushButton("Undo", this);
-    undoBtn->setFixedWidth(50);
-    connect(undoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::undo);
-
-    QPushButton* redoBtn = new QPushButton("Redo", this);
-    redoBtn->setFixedWidth(50);
-    connect(redoBtn, &QPushButton::clicked, m_canvas, &PaintCanvas::redo);
-
-    layout->addWidget(undoBtn);
-    layout->addWidget(redoBtn);
-
-    return container;
-}
-
-void MainWindow::setupToolBar() {
-    m_toolBar = addToolBar("Toolbar");
-    m_toolBar->setMovable(false);
-
-    // Undo / Redo
-    m_toolBar->addWidget(createUndoRedoWidget());
-    m_toolBar->addSeparator();
-
-    // Width
-    m_toolBar->addWidget(createPenWidthWidget());
-    m_toolBar->addSeparator();
-
-    // Color
-    m_toolBar->addWidget(new QLabel("Color: ", this));
-
-    QLabel* currentColorIndicator = new QLabel(this);
-    currentColorIndicator->setFixedSize(20, 20);
-
-    auto updateIndicator = [currentColorIndicator](const QColor& color) {
-        currentColorIndicator->setStyleSheet(QString(
-            "border: 2px solid #ffffff; border-radius: 3px; background-color: %1;"
-        ).arg(color.name()));
-    };
-
-    updateIndicator(config_gui::kDefaultPenColor);
-    m_toolBar->addWidget(currentColorIndicator);
-
-    // Группа эксклюзивных кнопок для инструментов
-    m_toolGroup = new QButtonGroup(this);
-    m_toolGroup->setExclusive(true);
-
-    QWidget* penWidget = createPenButton();
-    QWidget* eraserWidget = createEraserButton(updateIndicator);
-    QWidget* fillWidget = createFillButton();
-    QWidget* eyedropperWidget = createEyedropperButton(updateIndicator);
-
-    m_toolGroup->addButton(m_penBtn);
-    m_toolGroup->addButton(m_eraserBtn);
-    m_toolGroup->addButton(m_fillBtn);
-    m_toolGroup->addButton(m_eyedropperBtn);
-
-    m_toolBar->addWidget(penWidget);
-    m_toolBar->addWidget(eraserWidget);
-    m_toolBar->addWidget(fillWidget);
-    m_toolBar->addWidget(eyedropperWidget); // <--- Пипетка сразу после заливки
-    m_toolBar->addSeparator();
-
-    // Clear
-    m_toolBar->addWidget(createClearButton());
-    m_toolBar->addSeparator();
-
-    // Palette
-    m_toolBar->addWidget(createPaletteWidget(updateIndicator));
-    m_toolBar->addWidget(createCustomColorButton(updateIndicator));
-    m_toolBar->addSeparator();
-
-    // Синхронизация подсветки кнопок при смене инструмента
-    connect(m_canvas, &PaintCanvas::toolChanged, this, [this](PaintCanvas::Tool tool) {
-        switch (tool) {
-            case PaintCanvas::Tool::Pen:
-                m_penBtn->setChecked(true);
-                break;
-            case PaintCanvas::Tool::Eraser:
-                m_eraserBtn->setChecked(true);
-                break;
-            case PaintCanvas::Tool::Fill:
-                m_fillBtn->setChecked(true);
-                break;
-            case PaintCanvas::Tool::Eyedropper:
-                m_eyedropperBtn->setChecked(true);
-                break;
+    if (reply == QMessageBox::Save) {
+        if (!saveFile()) {
+            return;
         }
-    });
+    }
+
+    m_canvas->clearCanvas();
+    m_currentFilePath.clear();
+    setWindowTitle("DraftLens - Untitled");
+}
+
+void MainWindow::openFile() {
+    QString fileName = QFileDialog::getOpenFileName(
+        this,
+        "Open Image",
+        "",
+        "Images (*.png *.jpg *.jpeg *.bmp);;All Files (*)"
+    );
+
+    if (!fileName.isEmpty()) {
+        if (m_canvas->loadImage(fileName)) {
+            m_currentFilePath = fileName;
+            setWindowTitle(QString("DraftLens - %1").arg(fileName));
+        } else {
+            QMessageBox::warning(this, "Error", "Failed to load image!");
+        }
+    }
+}
+
+bool MainWindow::saveFile() {
+    if (m_currentFilePath.isEmpty()) {
+        return saveFileAs();
+    }
+
+    if (m_canvas->saveImage(m_currentFilePath)) {
+        return true;
+    }
+
+    QMessageBox::warning(this, "Error", "Failed to save image!");
+    return false;
+}
+
+bool MainWindow::saveFileAs() {
+    QString fileName = QFileDialog::getSaveFileName(
+        this,
+        "Save Image As",
+        "untitled.png",
+        "PNG Image (*.png);;JPEG Image (*.jpg *.jpeg);;Bitmap (*.bmp)"
+    );
+
+    if (fileName.isEmpty()) {
+        return false;
+    }
+
+    if (m_canvas->saveImage(fileName)) {
+        m_currentFilePath = fileName;
+        setWindowTitle(QString("DraftLens - %1").arg(fileName));
+        return true;
+    }
+
+    QMessageBox::warning(this, "Error", "Failed to save image!");
+    return false;
+}
+
+void MainWindow::showAboutDialog() {
+    QMessageBox::about(
+        this,
+        "About DraftLens",
+        "DraftLens v1.0\n\n"
+        "DraftLens is a modern raster graphics editor "
+        "developed in C++ using the Qt6 framework.\n\n"
+        "Features:\n"
+        "• Interactive drawing (Pen, Eraser)\n"
+        "• Flood fill and Eyedropper tools\n"
+        "• Customizable brush color and width\n"
+        "• Action history (Undo / Redo)\n"
+        "• Support for image formats (PNG, JPG, BMP)\n\n"
+        "Term Project."
+    );
 }

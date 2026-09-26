@@ -7,7 +7,7 @@
  */
 namespace config_gui {
     inline constexpr int kMinPenWidth = 1;
-    inline constexpr int kDefaultPenWidth = 3;
+    inline constexpr int kDefaultPenWidth = 10;
     inline constexpr int kMaxPenWidth = 50;
 
     inline const QColor kDefaultPenColor{Qt::black};
