@@ -47,6 +47,12 @@ private:
     void setupMenuBar();
 
     /**
+     * @brief Настраивает строку состояния приложения (StatusBar).
+     * @details Добавляет индикаторы текущих координат курсора и размера холста.
+     */
+    void setupStatusBar();
+
+    /**
      * @brief Настраивает глобальные горячие клавиши (Shortcuts).
      */
     void setupShortcuts();          // Настройка хоткеев Ctrl+Z / Ctrl+Y
@@ -143,5 +149,8 @@ private:
     QPushButton* m_fillBtn{nullptr}; ///< Кнопка инструмента «Заливка»
     QPushButton* m_eyedropperBtn{nullptr}; ///< Кнопка инструмента «Пипетка»
 
-    QString m_currentFilePath; ///< Кнопка инструмента «Пипетка»
+    QLabel* m_statusPosLabel{nullptr}; ///< Метка координат курсора
+    QLabel* m_statusSizeLabel{nullptr}; ///< Метка размера холста
+
+    QString m_currentFilePath; ///< Путь к текущему открытому или сохраненному файлу изображения
 };

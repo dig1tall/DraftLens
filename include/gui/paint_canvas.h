@@ -142,6 +142,12 @@ signals:
      */
     void colorPicked(const QColor& color);
 
+    /**
+     * @brief Сигнал об изменении положения курсора мыши на холсте.
+     * @param pos Текущие координаты курсора относительно холста.
+     */
+    void mouseMoved(const QPoint& pos);
+
 protected:                              //закрыты для внешних, но открыты для наследников
     // Обработчики событий Qt
 

@@ -14,6 +14,7 @@ PaintCanvas::PaintCanvas(QWidget* parent) : QWidget(parent) {
                     QImage::Format_RGB32);
     m_image.fill(Qt::white);
 
+    setMouseTracking(true);
     updateCursor();
 }
 
@@ -113,6 +114,8 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
 }
 
 void PaintCanvas::mouseMoveEvent(QMouseEvent* event) {
+    emit mouseMoved(event->pos());
+
     if ((event->buttons() & Qt::LeftButton) && m_isDrawing &&
         (m_currentTool == Tool::Pen || m_currentTool == Tool::Eraser)) {
         drawLineTo(event->pos());

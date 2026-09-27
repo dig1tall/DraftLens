@@ -13,6 +13,7 @@
 #include <QMenuBar>
 #include <QMenu>
 #include <QAction>
+#include <QStatusBar>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -21,6 +22,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setupCentralWidget();
     setupToolBar();
     setupMenuBar();
+    setupStatusBar();
     setupShortcuts();
 }
 
@@ -148,6 +150,24 @@ void MainWindow::setupMenuBar() {
 
     QAction* aboutAct = helpMenu->addAction("&About DraftLens");
     connect(aboutAct, &QAction::triggered, this, &MainWindow::showAboutDialog);
+}
+
+void MainWindow::setupStatusBar() {
+    m_statusPosLabel = new QLabel("X: 0, Y: 0 px", this);
+    m_statusPosLabel->setMinimumWidth(120);
+
+    const QSize canvasSize = m_canvas->getImage().size();
+    m_statusSizeLabel = new QLabel(
+        QString("Canvas: %1x%2 px").arg(canvasSize.width()).arg(canvasSize.height()),
+        this
+    );
+
+    statusBar()->addPermanentWidget(m_statusPosLabel);
+    statusBar()->addPermanentWidget(m_statusSizeLabel);
+
+    connect(m_canvas, &PaintCanvas::mouseMoved, this, [this](const QPoint& pos) {
+        m_statusPosLabel->setText(QString("X: %1, Y: %2 px").arg(pos.x()).arg(pos.y()));
+    });
 }
 
 void MainWindow::setupShortcuts() {
