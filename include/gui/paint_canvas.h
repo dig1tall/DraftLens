@@ -130,6 +130,13 @@ public:
      */
     bool canRedo() const;
 
+    /**
+     * @brief Изменяет размер растрового холста с сохранением нарисованного содержимого.
+     * @param newWidth Новая ширина холста в пикселях.
+     * @param newHeight Новая высота холста в пикселях.
+     */
+    void resizeCanvas(int newWidth, int newHeight);
+
 signals:
     /**
      * @brief Сигнал об изменении текущего инструмента (удобно для синхронизации кнопок)
@@ -147,6 +154,12 @@ signals:
      * @param pos Текущие координаты курсора относительно холста.
      */
     void mouseMoved(const QPoint& pos);
+
+    /**
+     * @brief Сигнал об изменении геометрических размеров холста.
+     * @param newSize Новый размер холста в пикселях (ширина и высота).
+     */
+    void canvasResized(const QSize& newSize);
 
 protected:                              //закрыты для внешних, но открыты для наследников
     // Обработчики событий Qt

@@ -14,6 +14,9 @@
 #include <QMenu>
 #include <QAction>
 #include <QStatusBar>
+#include <QInputDialog>
+#include <QSpinBox>
+#include <QFormLayout>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -145,6 +148,12 @@ void MainWindow::setupMenuBar() {
     exitAct->setShortcut(QKeySequence::Quit); // Ctrl+Q / Alt+F4
     connect(exitAct, &QAction::triggered, this, &QWidget::close);
 
+    // === Menu: Image ===
+    QMenu* imageMenu = bar->addMenu("&Image");
+
+    QAction* resizeAct = imageMenu->addAction("&Canvas Size...");
+    connect(resizeAct, &QAction::triggered, this, &MainWindow::resizeCanvasDialog);
+
     // === Menu: Help ===
     QMenu* helpMenu = bar->addMenu("&Help");
 
@@ -167,6 +176,10 @@ void MainWindow::setupStatusBar() {
 
     connect(m_canvas, &PaintCanvas::mouseMoved, this, [this](const QPoint& pos) {
         m_statusPosLabel->setText(QString("X: %1, Y: %2 px").arg(pos.x()).arg(pos.y()));
+    });
+
+    connect(m_canvas, &PaintCanvas::canvasResized, this, [this](const QSize& newSize) {
+        m_statusSizeLabel->setText(QString("Canvas: %1x%2 px").arg(newSize.width()).arg(newSize.height()));
     });
 }
 
@@ -425,6 +438,44 @@ bool MainWindow::saveFileAs() {
 
     QMessageBox::warning(this, "Error", "Failed to save image!");
     return false;
+}
+
+void MainWindow::resizeCanvasDialog() {
+    const QSize currentSize = m_canvas->getImage().size();
+
+    QDialog dialog(this);
+    dialog.setWindowTitle("Canvas Size");
+
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* formLayout = new QFormLayout();
+
+    auto* widthSpin = new QSpinBox(&dialog);
+    widthSpin->setRange(10, 10000);
+    widthSpin->setValue(currentSize.width());
+    widthSpin->setSuffix(" px");
+
+    auto* heightSpin = new QSpinBox(&dialog);
+    heightSpin->setRange(10, 10000);
+    heightSpin->setValue(currentSize.height());
+    heightSpin->setSuffix(" px");
+
+    formLayout->addRow("Width:", widthSpin);
+    formLayout->addRow("Height:", heightSpin);
+
+    auto* buttonBox = new QDialogButtonBox(
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
+        &dialog
+    );
+
+    connect(buttonBox, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttonBox, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    layout->addLayout(formLayout);
+    layout->addWidget(buttonBox);
+
+    if (dialog.exec() == QDialog::Accepted) {
+        m_canvas->resizeCanvas(widthSpin->value(), heightSpin->value());
+    }
 }
 
 void MainWindow::showAboutDialog() {

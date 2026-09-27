@@ -51,6 +51,7 @@ bool PaintCanvas::loadImage(const QString& filePath) {
     // Приводим к нашему формату RGB32 и задаем размер холста под картинку или подгоняем
     m_image = loadedImage.convertToFormat(QImage::Format_RGB32);
     setFixedSize(m_image.size());
+    emit canvasResized(m_image.size());
     update();
     return true;
 }
@@ -85,6 +86,24 @@ bool PaintCanvas::canUndo() const { return !m_undoStack.isEmpty(); }
 
 bool PaintCanvas::canRedo() const { return !m_redoStack.isEmpty(); }
 
+void PaintCanvas::resizeCanvas(int newWidth, int newHeight) {
+    if (newWidth <= 0 || newHeight <= 0) return;
+    if (newWidth == m_image.width() && newHeight == m_image.height()) return;
+
+    saveState(); // Сохраняем в историю Undo перед изменением размера
+
+    QImage newImage(QSize(newWidth, newHeight), QImage::Format_RGB32);
+    newImage.fill(Qt::white);
+
+    QPainter painter(&newImage);
+    painter.drawImage(QPoint(0, 0), m_image);
+    m_image = newImage;
+
+    setFixedSize(m_image.size());
+    update();
+
+    emit canvasResized(m_image.size());
+}
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
     QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст

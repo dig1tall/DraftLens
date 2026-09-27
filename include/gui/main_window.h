@@ -133,6 +133,11 @@ private:
     bool saveFileAs();
 
     /**
+     * @brief Вызывает диалоговое окно для изменения размеров холста.
+     */
+    void resizeCanvasDialog();
+
+    /**
      * @brief Отображает диалоговое окно «О программе».
      */
     void showAboutDialog();
