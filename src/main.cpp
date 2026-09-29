@@ -1,6 +1,4 @@
-#include "gui/paint_canvas.h"
 #include "gui/main_window.h"
-#include "config.h"
 
 #include <QApplication>
 

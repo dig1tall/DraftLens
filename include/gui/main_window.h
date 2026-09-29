@@ -78,7 +78,7 @@ private:
      * @brief Создает кнопку переключения в режим ластика
      * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
      */
-    QWidget* createEraserButton(const std::function<void(const QColor&)>& updateIndicator);
+    QWidget* createEraserButton();
 
     /**
      * @brief Создает кнопку включения инструмента Заливка

@@ -31,11 +31,11 @@ void PaintCanvas::setTool(Tool tool) {
 
 int PaintCanvas::getPenWidth() const {return m_penWidth;}
 
-void PaintCanvas::setPenWidth(int penWidth) {m_penWidth = penWidth; update();}
+void PaintCanvas::setPenWidth(int penWidth) {m_penWidth = penWidth;}
 
 QColor PaintCanvas::getPenColor() const {return m_penColor;}
 
-void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor; update();}
+void PaintCanvas::setPenColor(const QColor& penColor) {m_penColor = penColor;}
 
 QImage PaintCanvas::getImage() const {return m_image;}
 
@@ -67,7 +67,7 @@ void PaintCanvas::clearCanvas() {
 }
 
 void PaintCanvas::undo() {
-    if (m_undoStack.isEmpty()) return;
+    if (!canUndo()) return;
 
     m_redoStack.push(m_image);
     m_image = m_undoStack.pop();
@@ -75,7 +75,7 @@ void PaintCanvas::undo() {
 }
 
 void PaintCanvas::redo() {
-    if (m_redoStack.isEmpty()) return;
+    if (!canRedo()) return;
 
     m_undoStack.push(m_image);
     m_image = m_redoStack.pop();
@@ -117,6 +117,7 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
             saveState();
             floodFill(event->pos(), m_penColor);
         } else if (m_currentTool == Tool::Eyedropper) {
+            m_isDrawing = false;
             // Считываем цвет пикселя в точке клика
             if (m_image.rect().contains(event->pos())) {
                 QColor pickedColor = m_image.pixelColor(event->pos());

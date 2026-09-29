@@ -74,7 +74,7 @@ void MainWindow::setupToolBar() {
     m_toolGroup->setExclusive(true);
 
     QWidget* penWidget = createPenButton();
-    QWidget* eraserWidget = createEraserButton(updateIndicator);
+    QWidget* eraserWidget = createEraserButton();
     QWidget* fillWidget = createFillButton();
     QWidget* eyedropperWidget = createEyedropperButton(updateIndicator);
 
@@ -271,7 +271,7 @@ QWidget* MainWindow::createPenButton() {
     return m_penBtn;
 }
 
-QWidget* MainWindow::createEraserButton(const std::function<void(const QColor&)>& updateIndicator) {
+QWidget* MainWindow::createEraserButton() {
     m_eraserBtn = new QPushButton("Eraser", this);
     m_eraserBtn->setFixedWidth(65);
     m_eraserBtn->setCheckable(true);
@@ -340,6 +340,8 @@ QWidget* MainWindow::createPaletteWidget(const std::function<void(const QColor&)
 
         connect(colorBtn, &QPushButton::clicked, this, [this, color, updateIndicator]() {
             m_canvas->setPenColor(color);
+            if (m_canvas->getTool() == PaintCanvas::Tool::Eraser || m_canvas->getTool() == PaintCanvas::Tool::Eyedropper)
+                m_canvas->setTool(PaintCanvas::Tool::Pen);
             updateIndicator(color);
         });
 
@@ -357,6 +359,8 @@ QWidget* MainWindow::createCustomColorButton(const std::function<void(const QCol
         const QColor newColor = QColorDialog::getColor(m_canvas->getPenColor(), this, "Select a brush color");
         if (newColor.isValid()) {
             m_canvas->setPenColor(newColor);
+            if (m_canvas->getTool() == PaintCanvas::Tool::Eraser || m_canvas->getTool() == PaintCanvas::Tool::Eyedropper)
+                m_canvas->setTool(PaintCanvas::Tool::Pen);
             updateIndicator(newColor);
         }
     });
