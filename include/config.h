@@ -25,4 +25,6 @@ namespace config_gui {
 /**
  * @brief Настройки для алгоритмов компьютерного зрения (OpenCV / Core).
  */
-namespace config_cv {}
+namespace config_cv {
+    inline constexpr unsigned startObjectId = 0;
+}

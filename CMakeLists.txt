@@ -10,8 +10,10 @@ set(CMAKE_AUTOUIC ON)
 
 # Указываем путь к установленной версии Qt6 (Замени путь на свой!)
 set(CMAKE_PREFIX_PATH "D:/C++/library/Qt/6.11.2/msvc2022_64") # или msvc2019_64
+set(OpenCV_DIR "D:/C++/library/opencv/build")
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(OpenCV REQUIRED)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 
@@ -23,4 +25,8 @@ add_executable(DraftLens
         include/gui/main_window.h
 )
 
-target_link_libraries(DraftLens PRIVATE Qt6::Widgets)
+target_link_libraries(DraftLens
+        PRIVATE
+            Qt6::Widgets
+            ${OpenCV_LIBS}
+        )
