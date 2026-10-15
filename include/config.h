@@ -26,5 +26,19 @@ namespace config_gui {
  * @brief Настройки для алгоритмов компьютерного зрения (OpenCV / Core).
  */
 namespace config_cv {
-    inline constexpr unsigned startObjectId = 0;
+    inline constexpr unsigned kStartObjectId = 0;
+    inline constexpr int kBlurKernelSize = 3;
+    inline constexpr double kSigma = 0.0;
+
+    inline constexpr bool kUseCanny = true;
+    inline constexpr double kCannyLow = 50;
+    inline constexpr double kCannyHigh = 150;
+    inline constexpr int kSobelSize = 3;
+    inline constexpr bool kL2gradient  = true;
+
+    inline constexpr int kDilateKernelSize = 3;
+    inline constexpr int kDilateIterations = 1;
+
+    inline constexpr double kThresholdValue = 250;
+    inline constexpr double kThresholdMax   = 255;
 }

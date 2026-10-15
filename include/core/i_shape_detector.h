@@ -35,31 +35,35 @@ public:
      * @brief Главный метод запуска пайплайна обработки изображения.
      * @param inputImage Входное матричное изображение.
      */
-    virtual void Engine(const cv::Mat& inputImage) = 0;
+    virtual void Engine(const cv::Mat& inputImage);
 
     /**
      * @brief Возвращает список обнаруженных на изображении объектов.
      * @return Константная ссылка на вектор объектов.
      */
-    virtual const std::vector<DetectedObject>& getDetectedObjects() const = 0;
+    virtual const std::vector<DetectedObject>& getDetectedObjects() const;
 
     /**
      * @brief Устанавливает режим активности детектора.
      * @param mode Флаг активности.
      */
-    virtual void setMode(bool mode) = 0;
+    virtual void setMode(bool mode);
 
     /**
      * @brief Проверяет, активен ли детектор в текущий момент.
      * @return true, если детектор активен; иначе false.
      */
-    virtual bool isActive() const = 0;
+    virtual bool isActive() const;
 
     /**
      * @brief Сбрасывает внутреннее состояние и результаты детектора.
      */
-    virtual void reset() = 0;
+    virtual void reset();
 
+    /**
+     * @brief Сбрасывает счетчик ID.
+     */
+    static void resetID();
 
 protected:
     /**
@@ -80,5 +84,5 @@ protected:
     cv::Mat m_image; ///< Текущее обрабатываемое изображение
     std::vector<DetectedObject> m_detectedObjects; ///< Результаты обнаружения
     bool m_isActive{true}; ///< Флаг активности детектора
-    inline static unsigned id = config_cv::startObjectId; ///< Статический генератор ID объектов
+    inline static unsigned id = config_cv::kStartObjectId; ///< Статический генератор ID объектов
 };
