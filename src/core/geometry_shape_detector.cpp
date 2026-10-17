@@ -47,8 +47,19 @@ void GeometryShapeDetector::Processing() {
               cv::THRESH_BINARY_INV);
     }
 
-    //find contours
-    //approx
+    cv::findContours(m_image, m_contours, m_hierarchy, config_cv::kFindContourMode, config_cv::kContourApproxMethod);
+
+    m_approxContours.resize(m_contours.size());
+
+    for (size_t i = 0; i < m_contours.size(); ++i) {
+        const double epsilon = config_cv::kUseApproxStaticEps
+            ? config_cv::kApproxPolyEpsilon
+            : config_cv::kApproxPolyEpsilonRatio
+                  * cv::arcLength(m_contours[i], config_cv::kApproxPolyClosed);
+
+        cv::approxPolyDP(m_contours[i], m_approxContours[i], epsilon, config_cv::kApproxPolyClosed);
+    }
+
 }
 
 void GeometryShapeDetector::DecisionMaking() {}

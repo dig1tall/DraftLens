@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <opencv2/imgproc.hpp>
 
 /**
  * @brief Настройки и константы для графического интерфейса (GUI).
@@ -41,4 +42,12 @@ namespace config_cv {
 
     inline constexpr double kThresholdValue = 250;
     inline constexpr double kThresholdMax   = 255;
+
+    inline constexpr cv::RetrievalModes kFindContourMode = cv::RETR_TREE;
+    inline constexpr cv::ContourApproximationModes kContourApproxMethod = cv::CHAIN_APPROX_SIMPLE;
+
+    inline constexpr bool   kUseApproxStaticEps     = false;
+    inline constexpr double kApproxPolyEpsilon      = 3.0;   // px, для статического режима
+    inline constexpr double kApproxPolyEpsilonRatio = 0.02;  // доля периметра, для динамического
+    inline constexpr bool   kApproxPolyClosed       = true;
 }

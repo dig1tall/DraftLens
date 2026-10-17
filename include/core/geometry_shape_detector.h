@@ -24,12 +24,12 @@ protected:
     void ImagePreprocessing() override;
 
     /**
-     * @brief Основная обработка и поиск признаков (например, поиск контуров методом findContours).
+     * @brief Основная обработка и подготовка контуров.
      */
     void Processing() override;
 
     /**
-     * @brief Принятие решений, аппроксимация контуров и заполнение результатов.
+     * @brief Принятие решений и заполнение результатов.
      */
     void DecisionMaking() override;
 
@@ -47,5 +47,5 @@ private:
 
     std::vector<std::vector<cv::Point>> m_contours; ///< Сырые контуры, найденные на изображении
     std::vector<std::vector<cv::Point>> m_approxContours; ///< Аппроксимированные контуры фигур
-
+    std::vector<cv::Vec4i> m_hierarchy;
 };
