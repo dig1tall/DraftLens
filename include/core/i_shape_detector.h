@@ -60,10 +60,6 @@ public:
      */
     virtual void reset();
 
-    /**
-     * @brief Сбрасывает счетчик ID.
-     */
-    static void resetID();
 
 protected:
     /**
@@ -84,5 +80,4 @@ protected:
     cv::Mat m_image; ///< Текущее обрабатываемое изображение
     std::vector<DetectedObject> m_detectedObjects; ///< Результаты обнаружения
     bool m_isActive{true}; ///< Флаг активности детектора
-    inline static unsigned id = config_cv::kStartObjectId; ///< Статический генератор ID объектов
 };

@@ -27,7 +27,6 @@ namespace config_gui {
  * @brief Настройки для алгоритмов компьютерного зрения (OpenCV / Core).
  */
 namespace config_cv {
-    inline constexpr unsigned kStartObjectId = 0;
     inline constexpr int kBlurKernelSize = 3;
     inline constexpr double kSigma = 0.0;
 
@@ -50,4 +49,7 @@ namespace config_cv {
     inline constexpr double kApproxPolyEpsilon      = 3.0;   // px, для статического режима
     inline constexpr double kApproxPolyEpsilonRatio = 0.02;  // доля периметра, для динамического
     inline constexpr bool   kApproxPolyClosed       = true;
+
+    inline constexpr double kTriangleRelTolerance = 0.2;
+
 }

@@ -10,6 +10,18 @@
  */
 class GeometryShapeDetector: public IShapeDetector {
 public:
+
+    /**
+     * @brief Перечисление поддерживаемых типов геометрических фигур.
+     */
+    enum class ShapeType {
+        Unknown,                  ///< Неизвестная или неклассифицированная фигура
+        ScaleneTriangle,          ///< Произвольный треугольник
+        EquilateralTriangle,      ///< Равносторонний треугольник
+        RightTriangle,            ///< Прямоугольный треугольник
+        Quadrilateral             ///< Четырехугольник
+    };
+
     using IShapeDetector::IShapeDetector;
 
     /**
@@ -35,17 +47,44 @@ protected:
 
 private:
     /**
+     * @brief Преобразует enum ShapeType в строковое представление.
+     * @param type Тип фигуры.
+     * @return Название фигуры в виде строки.
+     */
+    static std::string ShapeTypeToString(ShapeType type);
+
+    /**
+     * @brief Вычисляет Евклидово расстояние между двумя точками.
+     * @param a Первая точка.
+     * @param b Вторая точка.
+     * @return Евклидово расстояние в пикселях.
+     */
+    static double getDistance(const cv::Point& a, const cv::Point& b);
+
+    /**
+     * @brief Классифицирует треугольник по длинам его сторон.
+     * @param contour Аппроксимированный контур треугольника.
+     * @return Определенный тип ShapeType.
+     */
+    static ShapeType ClassifyTriangle(const std::vector<cv::Point>& contour);
+
+    /**
      * @brief Приводит размер ядра размытия к допустимому значению.
-     *
      * @param k Запрошенный размер ядра (из конфига).
      * @return Допустимый размер ядра: нечётное число >= 1.
      */
     static int NormalizeKernelSize(const int k);
 
-    static std::pair<double, double> GeometryShapeDetector::NormalizeCannyThreshold(
+    /**
+     * @brief Нормализует пороговые значения для алгоритма Кэнни.
+     * @param threshold_low Нижний порог.
+     * @param threshold_high Верхний порог.
+     * @return Пара нормализованных порогов.
+     */
+    static std::pair<double, double> NormalizeCannyThreshold(
         const double threshold_low, const double threshold_high);
 
     std::vector<std::vector<cv::Point>> m_contours; ///< Сырые контуры, найденные на изображении
     std::vector<std::vector<cv::Point>> m_approxContours; ///< Аппроксимированные контуры фигур
-    std::vector<cv::Vec4i> m_hierarchy;
+    std::vector<cv::Vec4i> m_hierarchy; ///< Иерархия контуров
 };

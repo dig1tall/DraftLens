@@ -27,9 +27,4 @@ bool IShapeDetector::isActive() const {
 
 void IShapeDetector::reset() {
     m_detectedObjects.clear();
-    resetID();
-}
-
-void IShapeDetector::resetID() {
-    id = config_cv::startObjectId;
 }
