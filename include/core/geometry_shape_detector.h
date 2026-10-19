@@ -2,7 +2,6 @@
 #include "i_shape_detector.h"
 #include <utility>
 
-
 /**
  * @brief Детектор геометрических фигур.
  * @details Реализует конкретный пайплайн обнаружения геометрических объектов
@@ -19,7 +18,9 @@ public:
         ScaleneTriangle,          ///< Произвольный треугольник
         EquilateralTriangle,      ///< Равносторонний треугольник
         RightTriangle,            ///< Прямоугольный треугольник
-        Quadrilateral             ///< Четырехугольник
+        Quadrilateral,            ///< Произвольный четырехугольник
+        Rectangle,                ///< Прямоугольник
+        Square                    ///< Квадрат
     };
 
     using IShapeDetector::IShapeDetector;
@@ -62,11 +63,18 @@ private:
     static double getDistance(const cv::Point& a, const cv::Point& b);
 
     /**
-     * @brief Классифицирует треугольник по длинам его сторон.
+     * @brief Классифицирует треугольник.
      * @param contour Аппроксимированный контур треугольника.
      * @return Определенный тип ShapeType.
      */
     static ShapeType ClassifyTriangle(const std::vector<cv::Point>& contour);
+
+    /**
+     * @brief Классифицирует четырехугольник.
+     * @param contour Аппроксимированный контур четырехугольника.
+     * @return Определенный тип ShapeType.
+     */
+    static ShapeType ClassifyQuadrilateral(const std::vector<cv::Point>& contour);
 
     /**
      * @brief Приводит размер ядра размытия к допустимому значению.

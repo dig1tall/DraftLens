@@ -51,15 +51,17 @@ void GeometryShapeDetector::DecisionMaking() {
         if (contour.size() <= 2)
             continue;
 
-        DetectedObject obj;
         ShapeType type{ShapeType::Unknown};
 
-        if (contour.size() == 3) {
-            type = ClassifyTriangle(contour);
-
+        switch (contour.size()) {
+            case 3: type = ClassifyTriangle(contour); break;
+            case 4: type = ClassifyQuadrilateral(contour); break;
+            default: break;
         }
 
         if (type != ShapeType::Unknown) {
+            DetectedObject obj;
+
             obj.object_name = ShapeTypeToString(type);
             obj.points = contour;
             obj.bounding_box = cv::boundingRect(contour);
@@ -74,6 +76,8 @@ std::string GeometryShapeDetector::ShapeTypeToString(const ShapeType type) {
         case ShapeType::EquilateralTriangle:    return "Equilateral Triangle";
         case ShapeType::RightTriangle:          return "Right Triangle";
         case ShapeType::Quadrilateral:          return "Quadrilateral";
+        case ShapeType::Rectangle:              return "Rectangle";
+        case ShapeType::Square:                 return "Square";
         case ShapeType::Unknown:
         default:                                return "Unknown Shape";
     }
@@ -115,6 +119,43 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyTriangle(const s
     }
 
     return ShapeType::ScaleneTriangle;
+}
+
+GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyQuadrilateral(const std::vector<cv::Point>& contour) {
+    if (contour.size() != 4) {
+        return ShapeType::Unknown;
+    }
+
+    std::array<double, 4> sides = {
+        getDistance(contour[0], contour[1]),
+        getDistance(contour[1], contour[2]),
+        getDistance(contour[2], contour[3]),
+        getDistance(contour[3], contour[0])
+    };
+
+    if (*std::min_element(sides.begin(),sides.end()) < 1e-6) {
+        return ShapeType::Unknown;
+    }
+
+    const double avgSide = std::accumulate(sides.begin(), sides.end(), 0.0) / sides.size();
+    const double eps = avgSide * config_cv::kQuadrilateralRelTolerance;
+
+    const double d1 = getDistance(contour[0], contour[2]);
+    const double d2 = getDistance(contour[1], contour[3]);
+
+    const bool is_rectangle = ((std::abs(d1 - d2) < eps) &&
+                         (std::abs(sides[0]-sides[2]) < eps) &&
+                         (std::abs(sides[1]-sides[3]) < eps));
+
+    if (is_rectangle) {
+        if (sides[0] / sides[1] > config_cv::kSquareToleranceRatio) {
+            return ShapeType::Square;
+        }
+        return ShapeType::Rectangle;
+
+    }
+
+    return ShapeType::Quadrilateral;
 }
 
 int GeometryShapeDetector::NormalizeKernelSize(const int k) {

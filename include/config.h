@@ -51,5 +51,6 @@ namespace config_cv {
     inline constexpr bool   kApproxPolyClosed       = true;
 
     inline constexpr double kTriangleRelTolerance = 0.2;
-
+    inline constexpr double kQuadrilateralRelTolerance = 0.2;
+    inline constexpr double kSquareToleranceRatio = 0.9;
 }
