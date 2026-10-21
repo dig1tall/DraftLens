@@ -20,7 +20,10 @@ public:
         RightTriangle,            ///< Прямоугольный треугольник
         Quadrilateral,            ///< Произвольный четырехугольник
         Rectangle,                ///< Прямоугольник
-        Square                    ///< Квадрат
+        Square,                   ///< Квадрат
+        Polygon,                  ///< Многоугольник
+        Ellipse,                  ///< Элипс
+        Circle                    ///< Круг
     };
 
     using IShapeDetector::IShapeDetector;
@@ -75,6 +78,13 @@ private:
      * @return Определенный тип ShapeType.
      */
     static ShapeType ClassifyQuadrilateral(const std::vector<cv::Point>& contour);
+
+    /**
+     * @brief Классифицирует многоугольник или же элипс.
+     * @param contour Аппроксимированный контур.
+     * @return Определенный тип ShapeType.
+     */
+    static ShapeType ClassifyPolygonOrCurve(const std::vector<cv::Point>& contour);
 
     /**
      * @brief Приводит размер ядра размытия к допустимому значению.

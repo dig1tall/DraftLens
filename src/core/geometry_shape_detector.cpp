@@ -54,9 +54,9 @@ void GeometryShapeDetector::DecisionMaking() {
         ShapeType type{ShapeType::Unknown};
 
         switch (contour.size()) {
-            case 3: type = ClassifyTriangle(contour); break;
-            case 4: type = ClassifyQuadrilateral(contour); break;
-            default: break;
+            case 3: type = ClassifyTriangle(contour);        break;
+            case 4: type = ClassifyQuadrilateral(contour);   break;
+            default: type = ClassifyPolygonOrCurve(contour); break;
         }
 
         if (type != ShapeType::Unknown) {
@@ -78,6 +78,9 @@ std::string GeometryShapeDetector::ShapeTypeToString(const ShapeType type) {
         case ShapeType::Quadrilateral:          return "Quadrilateral";
         case ShapeType::Rectangle:              return "Rectangle";
         case ShapeType::Square:                 return "Square";
+        case ShapeType::Polygon:                return "Polygon";
+        case ShapeType::Ellipse:                return "Ellipse";
+        case ShapeType::Circle:                 return "Circle";
         case ShapeType::Unknown:
         default:                                return "Unknown Shape";
     }
@@ -99,7 +102,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyTriangle(const s
     };
     std::sort(sides.begin(), sides.end());
 
-    if (sides[0] < 1e-6) {
+    if (sides[0] < config_cv::kMinSideLength) {
         return ShapeType::Unknown;
     }
 
@@ -133,7 +136,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyQuadrilateral(co
         getDistance(contour[3], contour[0])
     };
 
-    if (*std::min_element(sides.begin(),sides.end()) < 1e-6) {
+    if (*std::min_element(sides.begin(),sides.end()) < config_cv::kMinSideLength) {
         return ShapeType::Unknown;
     }
 
@@ -156,6 +159,39 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyQuadrilateral(co
     }
 
     return ShapeType::Quadrilateral;
+}
+
+GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyPolygonOrCurve(const std::vector<cv::Point> &contour) {
+    if (contour.size() < 5) {
+        return ShapeType::Unknown;
+    }
+
+    if (contour.size() >= 7) {
+        cv::RotatedRect fitted_ellipse = cv::fitEllipse(contour);
+
+        const double ellipse_area = CV_PI * (fitted_ellipse.size.width / 2.0) * (fitted_ellipse.size.height / 2.0);
+        const double contour_area = cv::contourArea(contour);
+
+        if (ellipse_area > config_cv::kMinSideLength) {
+            double area_ratio = contour_area / ellipse_area;
+
+            // Если площадь контура хорошо совпадает с эллипсом (например, > 85%)
+            if (std::abs(area_ratio - 1.0) < config_cv::kEllipseAreaTolerance) {
+                // Различаем круг и эллипс по соотношению сторон описанного прямоугольника
+                double w = fitted_ellipse.size.width;
+                double h = fitted_ellipse.size.height;
+                double aspect_ratio = std::min(w, h) / std::max(w, h);
+
+                // Если стороны эллипса почти равны — это круг
+                if (aspect_ratio > config_cv::kCircleToleranceRatio) {
+                    return ShapeType::Circle;
+                }
+                return ShapeType::Ellipse;
+            }
+        }
+    }
+
+    return ShapeType::Polygon;
 }
 
 int GeometryShapeDetector::NormalizeKernelSize(const int k) {

@@ -50,7 +50,10 @@ namespace config_cv {
     inline constexpr double kApproxPolyEpsilonRatio = 0.02;  // доля периметра, для динамического
     inline constexpr bool   kApproxPolyClosed       = true;
 
-    inline constexpr double kTriangleRelTolerance = 0.2;
-    inline constexpr double kQuadrilateralRelTolerance = 0.2;
-    inline constexpr double kSquareToleranceRatio = 0.9;
+    inline constexpr double kMinSideLength = 1e-6;
+    inline constexpr double kTriangleRelTolerance = 0.20;
+    inline constexpr double kQuadrilateralRelTolerance = 0.20;
+    inline constexpr double kSquareToleranceRatio = 0.90;
+    inline constexpr double kEllipseAreaTolerance = 0.15;
+    inline constexpr double kCircleToleranceRatio = 0.90;
 }
