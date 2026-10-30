@@ -26,6 +26,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setupToolBar();
     setupMenuBar();
     setupStatusBar();
+    setupDetectionPanel();
     setupShortcuts();
 }
 
@@ -180,6 +181,20 @@ void MainWindow::setupStatusBar() {
 
     connect(m_canvas, &PaintCanvas::canvasResized, this, [this](const QSize& newSize) {
         m_statusSizeLabel->setText(QString("Canvas: %1x%2 px").arg(newSize.width()).arg(newSize.height()));
+    });
+}
+
+void MainWindow::setupDetectionPanel() {
+    m_detectionPanel = new DetectionPanel(this);
+    addDockWidget(Qt::RightDockWidgetArea, m_detectionPanel);
+
+    // Здесь в будущем удобно прописывать все connect-ы для панели
+    connect(m_detectionPanel, &DetectionPanel::createDetectorRequested, this, [this]() {
+        // TODO: Вызов диалога создания детектора
+    });
+
+    connect(m_detectionPanel, &DetectionPanel::deleteDetectorRequested, this, [this](int index) {
+        // TODO: Логика удаления детектора
     });
 }
 

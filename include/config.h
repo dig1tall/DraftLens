@@ -21,6 +21,12 @@ namespace config_gui {
     inline constexpr int kDefaultWindowHeight = 768;
 
     inline constexpr int kMaxUndoSteps = 10;
+
+    inline constexpr int kDetectionPanelMinWidth = 200;
+    inline constexpr int kDetectionPanelMaxWidth = 450;
+    inline constexpr int kDetectionPanelCollapsedWidth = 30;
+    inline constexpr int kDetectionHeaderHeight = 36;
+    inline constexpr int kActiveDetectorsMaxHeight = 120;
 }
 
 /**

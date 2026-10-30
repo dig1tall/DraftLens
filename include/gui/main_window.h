@@ -1,6 +1,7 @@
 #pragma once
 
 #include "paint_canvas.h"
+#include "detection_panel.h"
 
 #include <QMainWindow>      // каркас главного окна
 #include <QScrollArea>      // виджет полос прокрутки для холста
@@ -51,6 +52,12 @@ private:
      * @details Добавляет индикаторы текущих координат курсора и размера холста.
      */
     void setupStatusBar();
+
+    /**
+     * @brief Настраивает боковой виджет управления детекторами (DetectionPanel).
+     * @details Добавляет панель в правую область док-виджетов и связывает её сигналы.
+     */
+    void setupDetectionPanel();
 
     /**
      * @brief Настраивает глобальные горячие клавиши (Shortcuts).
@@ -148,6 +155,7 @@ private:
     QScrollArea* m_scrollArea{nullptr}; ///< Область прокрутки для холста
     QToolBar* m_toolBar{nullptr}; ///< Главная панель инструментов
     QButtonGroup* m_toolGroup{nullptr}; ///< Группа эксклюзивного выбора инструментов
+    DetectionPanel* m_detectionPanel{nullptr}; ///< Боковая панель управления детекторами и найденными объектами
 
     QPushButton* m_penBtn{nullptr}; ///< Кнопка инструмента «Перо»
     QPushButton* m_eraserBtn{nullptr}; ///< Кнопка инструмента «Ластик»
