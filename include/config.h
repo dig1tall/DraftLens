@@ -22,11 +22,17 @@ namespace config_gui {
 
     inline constexpr int kMaxUndoSteps = 10;
 
-    inline constexpr int kDetectionPanelMinWidth = 200;
-    inline constexpr int kDetectionPanelMaxWidth = 450;
-    inline constexpr int kDetectionPanelCollapsedWidth = 30;
-    inline constexpr int kDetectionHeaderHeight = 36;
-    inline constexpr int kActiveDetectorsMaxHeight = 120;
+
+    inline constexpr int kDetectionPanelInitialWidth   = 300; ///< Ширина при запуске
+    inline constexpr int kDetectionPanelMinWidth       = 220; ///< Минимальная ширина в развернутом виде
+    inline constexpr int kDetectionPanelMaxWidth       = 500; ///< Максимальная ширина в развернутом виде
+    inline constexpr int kDetectionPanelCollapsedWidth = 28;  ///< Ширина свернутой полоски
+
+    inline constexpr int kDetectionTabWidth            = 18;  ///< Ширина ярлычка
+    inline constexpr int kDetectionTabHeight           = 64;  ///< Высота ярлычка
+
+    inline constexpr int kDetectionHeaderHeight        = 36;  ///< Высота шапки с заголовком
+    inline constexpr int kActiveDetectorsMaxHeight     = 120; ///< Макс. высота списка активных детекторов
 }
 
 /**

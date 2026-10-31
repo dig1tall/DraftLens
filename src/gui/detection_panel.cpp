@@ -1,155 +1,251 @@
 #include "gui/detection_panel.h"
 #include "config.h"
 
-#include <QVBoxLayout>
-#include <QLabel>
 #include <QFontMetrics>
+#include <QLabel>
+#include <QListWidget>
+#include <QMainWindow>
+#include <QPainter>
+#include <QPushButton>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <algorithm>
 
-class QVBoxLayout;
-
-DetectionPanelHeader::DetectionPanelHeader(QWidget *parent) : QWidget(parent) {
-    setCursor(Qt::PointingHandCursor);
-    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
+namespace {
+const QString kPanelTitle = QStringLiteral("Analysis & Detectors");
 }
 
-void DetectionPanelHeader::setCollapsed(bool collapsed) {
-    m_isCollapsed = collapsed;
-    update();
+// ---------------------------------------------------------------- VerticalTextLabel
+
+VerticalTextLabel::VerticalTextLabel(const QString &text, QWidget *parent)
+    : QWidget(parent), m_text(text) {
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 }
 
-void DetectionPanelHeader::mousePressEvent(QMouseEvent *event) {
-    if (event->button() == Qt::LeftButton) {
-        emit toggled();
-    }
-    QWidget::mousePressEvent(event);
+QFont VerticalTextLabel::boldFont() const {
+    QFont f = font();
+    f.setBold(true);
+    return f;
 }
 
-void DetectionPanelHeader::paintEvent(QPaintEvent *event) {
-    QPainter painter(this);
-    painter.setRenderHint(QPainter::Antialiasing);
-
-    // Рисуем фон шапки в тон палитре
-    painter.fillRect(rect(), palette().window());
-    painter.setPen(palette().color(QPalette::WindowText));
-
-    if (m_isCollapsed) {
-        // 1. Рисуем стрелочку «вправо» (▶) сверху по центру узкой полоски
-        const int cx = width() / 2;
-        QPolygon arrow;
-        arrow << QPoint(cx - 4, 15) << QPoint(cx + 4, 15) << QPoint(cx, 22);
-        painter.setBrush(palette().color(QPalette::WindowText));
-        painter.drawPolygon(arrow);
-
-        // 2. Рисуем текст вертикально по центру всей доступной высоты панели
-        painter.save();
-        painter.translate(width() / 2 + 5, height() / 2); // Центр по вертикали и горизонтали
-        painter.rotate(-90); // Поворот текста снизу вверх
-
-        QFont font = painter.font();
-        font.setBold(true);
-        painter.setFont(font);
-
-        const QString text = "Analysis & Detectors";
-        const QFontMetrics fm(font);
-        const int textWidth = fm.horizontalAdvance(text);
-
-        // Центрируем текст относительно центра вращения
-        painter.drawText(-textWidth / 2, 0, text);
-        painter.restore();
-    } else {
-        // В развернутом состоянии: горизонтальный заголовок
-        QFont font = painter.font();
-        font.setBold(true);
-        painter.setFont(font);
-        painter.drawText(12, 22, "Analysis & Detectors");
-
-        // Стрелочка влево (◀) справа в шапке
-        int cx = width() - 24;
-        QPolygon arrow;
-        arrow << QPoint(cx + 6, 14) << QPoint(cx, 18) << QPoint(cx + 6, 22);
-        painter.setBrush(palette().color(QPalette::WindowText));
-        painter.drawPolygon(arrow);
-    }
+QSize VerticalTextLabel::sizeHint() const {
+    const QFontMetrics fm(boldFont());
+    return QSize(fm.height() + 4, fm.horizontalAdvance(m_text) + 4);
 }
 
+QSize VerticalTextLabel::minimumSizeHint() const {
+    return sizeHint();
+}
 
+void VerticalTextLabel::paintEvent(QPaintEvent *) {
+    QPainter p(this);
+    p.setRenderHint(QPainter::TextAntialiasing);
+    p.setFont(boldFont());
+    p.setPen(palette().color(QPalette::WindowText));
 
-DetectionPanel::DetectionPanel(QWidget *parent) : QDockWidget(parent) {
-    // Убираем стандартные рамки и заголовки QDockWidget
-    setFeatures(QDockWidget::NoDockWidgetFeatures);
+    // Поворот на -90°: текст читается снизу вверх
+    p.translate(0, height());
+    p.rotate(-90);
+    p.drawText(QRect(0, 0, height(), width()), Qt::AlignCenter, m_text);
+}
+
+// ---------------------------------------------------------------- DetectionPanel
+
+DetectionPanel::DetectionPanel(QWidget *parent)
+    : QDockWidget(parent),
+      m_expandedWidth(config_gui::kDetectionPanelInitialWidth) {
+    setFeatures(NoDockWidgetFeatures);
     setAllowedAreas(Qt::RightDockWidgetArea);
-
-    // Устанавливаем ограничения ширины, чтобы не ломать верстку
-    setMinimumWidth(config_gui::kDetectionPanelMinWidth);
-    setMaximumWidth(config_gui::kDetectionPanelMaxWidth);
-
-    // Полностью отключаем дефолтный заголовок док-виджета
-    setTitleBarWidget(new QWidget(this));
+    setTitleBarWidget(new QWidget(this)); // скрываем стандартный заголовок
 
     setupUI();
+
+    // Панель стартует развернутой
+    applyWidthLimits(config_gui::kDetectionPanelMinWidth,
+                     config_gui::kDetectionPanelMaxWidth);
+}
+
+DetectionPanel::~DetectionPanel() {
+    delete m_tab.data(); // ярлычок живёт в главном окне и сам не удалится вместе с панелью
 }
 
 void DetectionPanel::setupUI() {
-    QWidget* mainContainer = new QWidget(this);
-    QVBoxLayout* mainLayout = new QVBoxLayout(mainContainer);
-    mainLayout->setContentsMargins(0, 0, 0, 0);
-    mainLayout->setSpacing(0);
+    m_rootWidget = new QWidget(this);
+    auto *rootLayout = new QVBoxLayout(m_rootWidget);
+    rootLayout->setContentsMargins(0, 0, 0, 0);
+    rootLayout->setSpacing(0);
 
-    // 1. Кастомная шапка (в развернутом виде имеет фиксированную высоту, в свернутом растягивается на всю высоту)
-    m_headerWidget = new DetectionPanelHeader(this);
-    m_headerWidget->setFixedHeight(config_gui::kDetectionHeaderHeight); // Высота шапки в открытом состоянии
-    mainLayout->addWidget(m_headerWidget);
+    // ===== Развернутая страница =====
+    m_expandedPage = new QWidget(m_rootWidget);
+    auto *expLayout = new QVBoxLayout(m_expandedPage);
+    expLayout->setContentsMargins(0, 0, 0, 0);
+    expLayout->setSpacing(0);
 
-    // 2. Внутренний контейнер со всем содержимым панели
-    m_contentContainer = new QWidget(this);
-    QVBoxLayout* contentLayout = new QVBoxLayout(m_contentContainer);
+    // Шапка: только заголовок по центру
+    auto *title = new QLabel(kPanelTitle, m_expandedPage);
+    QFont tf = title->font();
+    tf.setBold(true);
+    title->setFont(tf);
+    title->setAlignment(Qt::AlignCenter);
+    title->setFixedHeight(config_gui::kDetectionHeaderHeight);
+    expLayout->addWidget(title);
+
+    // Содержимое
+    auto *content = new QWidget(m_expandedPage);
+    auto *contentLayout = new QVBoxLayout(content);
     contentLayout->setContentsMargins(6, 6, 6, 6);
 
-    // Кнопка создания детектора
-    m_btnAdd = new QPushButton("+ Add detector", this);
+    m_btnAdd = new QPushButton(tr("+ Add detector"), content);
     contentLayout->addWidget(m_btnAdd);
 
-    // Блок 2: Список работающих детекторов
-    contentLayout->addWidget(new QLabel("Active detectors:", this));
-    m_detectorListWidget = new QListWidget(this);
+    contentLayout->addWidget(new QLabel(tr("Active detectors:"), content));
+    m_detectorListWidget = new QListWidget(content);
     m_detectorListWidget->setMaximumHeight(config_gui::kActiveDetectorsMaxHeight);
     contentLayout->addWidget(m_detectorListWidget);
 
-    // Блок 3: Список найденных объектов (OBJ)
-    contentLayout->addWidget(new QLabel("Found objects:", this));
-    m_objectListWidget = new QListWidget(this);
-    contentLayout->addWidget(m_objectListWidget);
+    contentLayout->addWidget(new QLabel(tr("Found objects:"), content));
+    m_objectListWidget = new QListWidget(content);
+    contentLayout->addWidget(m_objectListWidget, 1);
 
-    m_contentContainer->setLayout(contentLayout);
-    mainLayout->addWidget(m_contentContainer);
+    expLayout->addWidget(content, 1);
+    rootLayout->addWidget(m_expandedPage);
 
-    mainContainer->setLayout(mainLayout);
-    setWidget(mainContainer);
+    // ===== Свернутая страница (тонкая полоска): только текст по центру =====
+    m_collapsedPage = new QWidget(m_rootWidget);
+    auto *colLayout = new QVBoxLayout(m_collapsedPage);
+    colLayout->setContentsMargins(0, 0, 0, 0);
+    colLayout->setSpacing(0);
 
-    // Связи
-    connect(m_headerWidget, &DetectionPanelHeader::toggled, this, &DetectionPanel::toggleCollapse);
+    auto *vText = new VerticalTextLabel(kPanelTitle, m_collapsedPage);
+    colLayout->addStretch(1);
+    colLayout->addWidget(vText, 0, Qt::AlignHCenter);
+    colLayout->addStretch(1);
+
+    m_collapsedPage->hide();
+    rootLayout->addWidget(m_collapsedPage);
+
+    setWidget(m_rootWidget);
+
     connect(m_btnAdd, &QPushButton::clicked, this, &DetectionPanel::onCreateClicked);
 }
 
-void DetectionPanel::toggleCollapse() {
-    m_isCollapsed = !m_isCollapsed;
-    m_headerWidget->setCollapsed(m_isCollapsed);
+// ---------------------------------------------------------------- Ярлычок
 
-    if (m_isCollapsed) {
-        m_contentContainer->hide();     // Скрываем начинку
-        m_headerWidget->setFixedHeight(QWIDGETSIZE_MAX); // Позволяем шапке растянуться на всю высоту панели
+void DetectionPanel::ensureTab() {
+    if (m_tab || !parentWidget())
+        return;
 
-        // Сужаем до узкой полоски
-        setMinimumWidth(config_gui::kDetectionPanelCollapsedWidth);
-        setFixedWidth(config_gui::kDetectionPanelCollapsedWidth);
-    } else {
-        // Возвращаем ограничения для нормального отображения
-        setMinimumWidth(config_gui::kDetectionPanelMinWidth);
-        setFixedWidth(QWIDGETSIZE_MAX);
+    m_tab = new QToolButton(parentWidget());
+    m_tab->setFixedSize(config_gui::kDetectionTabWidth,
+                        config_gui::kDetectionTabHeight);
+    m_tab->setCursor(Qt::PointingHandCursor);
+    m_tab->setStyleSheet(
+        "QToolButton {"
+        "  background: palette(window);"
+        "  border: 1px solid palette(mid);"
+        "  border-right: none;"
+        "  border-top-left-radius: 6px;"
+        "  border-bottom-left-radius: 6px;"
+        "  font-size: 9px;"
+        "}"
+        "QToolButton:hover { background: palette(midlight); }");
+    m_tab->hide();
 
-        m_headerWidget->setFixedHeight(config_gui::kDetectionHeaderHeight); // Возвращаем нормальную высоту шапки
-        m_contentContainer->show();     // Показываем начинку обратно
+    connect(m_tab, &QToolButton::clicked, this, &DetectionPanel::toggleCollapse);
+}
+
+void DetectionPanel::updateTab() {
+    if (!m_tab)
+        return;
+
+    // Стрелка: в развернутом виде ▶ (свернуть вправо), в свернутом ◀ (развернуть влево)
+    m_tab->setText(m_isCollapsed ? QStringLiteral("\u25C0")
+                                 : QStringLiteral("\u25B6"));
+    m_tab->setToolTip(m_isCollapsed ? tr("Развернуть") : tr("Свернуть"));
+
+    const bool show = isVisible();
+    m_tab->setVisible(show);
+    if (!show)
+        return;
+
+    // geometry() задана в координатах родителя (главного окна)
+    const QRect g = geometry();
+    m_tab->move(g.left() - m_tab->width(),
+                g.center().y() - m_tab->height() / 2);
+    m_tab->raise();
+}
+
+// ---------------------------------------------------------------- Размеры и состояние
+
+void DetectionPanel::applyWidthLimits(int minW, int maxW) {
+    setMinimumWidth(minW);
+    setMaximumWidth(maxW);
+    if (m_rootWidget) {
+        m_rootWidget->setMinimumWidth(minW);
+        m_rootWidget->setMaximumWidth(maxW);
     }
+}
+
+void DetectionPanel::applyDockWidth(int width) {
+    // Отложенно, чтобы layout главного окна успел учесть новые min/max
+    QTimer::singleShot(0, this, [this, width]() {
+        if (auto *mw = qobject_cast<QMainWindow *>(parentWidget()))
+            mw->resizeDocks({this}, {width}, Qt::Horizontal);
+    });
+}
+
+void DetectionPanel::showEvent(QShowEvent *event) {
+    QDockWidget::showEvent(event);
+    ensureTab();
+
+    if (!m_initialWidthApplied) {
+        m_initialWidthApplied = true;
+        applyDockWidth(config_gui::kDetectionPanelInitialWidth);
+    }
+    updateTab();
+}
+
+void DetectionPanel::hideEvent(QHideEvent *event) {
+    QDockWidget::hideEvent(event);
+    updateTab();
+}
+
+void DetectionPanel::moveEvent(QMoveEvent *event) {
+    QDockWidget::moveEvent(event);
+    updateTab();
+}
+
+void DetectionPanel::resizeEvent(QResizeEvent *event) {
+    QDockWidget::resizeEvent(event);
+    updateTab();
+}
+
+void DetectionPanel::toggleCollapse() {
+    if (!m_isCollapsed) {
+        // --- Сворачиваем ---
+        m_expandedWidth = width(); // запоминаем текущую ширину
+        m_isCollapsed = true;
+
+        m_expandedPage->hide();
+        m_collapsedPage->show();
+
+        const int w = config_gui::kDetectionPanelCollapsedWidth;
+        applyWidthLimits(w, w);
+        applyDockWidth(w);
+    } else {
+        // --- Разворачиваем ---
+        m_isCollapsed = false;
+
+        m_collapsedPage->hide();
+        m_expandedPage->show();
+
+        const int minW = config_gui::kDetectionPanelMinWidth;
+        const int maxW = config_gui::kDetectionPanelMaxWidth;
+        applyWidthLimits(minW, maxW);
+        applyDockWidth(std::clamp(m_expandedWidth, minW, maxW));
+    }
+    updateTab();
 }
 
 void DetectionPanel::onCreateClicked() {

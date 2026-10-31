@@ -1,82 +1,66 @@
 #pragma once
 
 #include <QDockWidget>
-#include <QListWidget>
-#include <QPushButton>
-#include <QPainter>
-#include <QMouseEvent>
+#include <QPointer>
+#include <QWidget>
 
+class QListWidget;
+class QPushButton;
+class QToolButton;
 
 /**
- * @brief Кастомный интерактивный заголовок панели управления.
- * @details Класс отвечает за отображение шапки панели как в развернутом (горизонтальном),
- *          так и в свернутом (вертикальном) состояниях, а также обрабатывает клики мыши
- *          для сворачивания и разворачивания панели.
+ * @brief Виджет с вертикальным текстом.
+ * @details Используется в свернутой полоске DetectionPanel.
  */
-class DetectionPanelHeader : public QWidget {
+class VerticalTextLabel : public QWidget {
     Q_OBJECT
 
 public:
-    /**
-     * @brief Конструктор заголовка панели.
-     * @param parent Указатель на родительский виджет (по умолчанию nullptr).
-     */
-    explicit DetectionPanelHeader(QWidget *parent = nullptr);
+
+    explicit VerticalTextLabel(const QString &text, QWidget *parent = nullptr);
 
     /**
-     * @brief Виртуальный деструктор по умолчанию.
+     * @brief Возвращает рекомендуемый размер виджета.
+     * @return Размер, где ширина равна высоте строки, а высота — длине текста.
      */
-    ~DetectionPanelHeader() override = default;
+    QSize sizeHint() const override;
 
     /**
-     * @brief Устанавливает состояние сворачивания шапки.
-     * @param collapsed True, если панель свернута в вертикальную полоску; false — если развернута.
+     * @brief Возвращает минимально допустимый размер виджета.
+     * @return Совпадает с sizeHint().
      */
-    void setCollapsed(bool collapsed);
-
-signals:
-    /**
-     * @brief Сигнал, испускаемый при клике на заголовок для переключения состояния (свернуть/развернуть).
-     */
-    void toggled();
+    QSize minimumSizeHint() const override;
 
 protected:
     /**
-     * @brief Обработчик события нажатия кнопки мыши по заголовку.
-     * @param event Указатель на объект события мыши.
-     */
-    void mousePressEvent(QMouseEvent *event) override;
-
-    /**
-     * @brief Обработчик события перерисовки виджета заголовка.
+     * @brief Обработчик события перерисовки: рисует жирный текст, повернутый на -90°.
      * @param event Указатель на объект события отрисовки.
      */
     void paintEvent(QPaintEvent *event) override;
 
 private:
-    bool m_isCollapsed{false}; ///< Флаг текущего состояния (свернута/развернута)
+    /**
+     * @brief Возвращает жирную версию текущего шрифта виджета.
+     * @return Шрифт с включенным полужирным начертанием.
+     */
+    QFont boldFont() const;
+
+    QString m_text; ///< Отображаемый текст
 };
 
 /**
  * @brief Боковая панель управления детекторами и отображения найденных объектов.
- * @details Предоставляет пользовательский интерфейс для добавления новых детекторов,
- *          управления списком активных экземпляров и просмотра результатов анализа геометрии.
- *          Поддерживает фиксацию справа и компактное сворачивание в вертикальную полоску.
+ * @details Предоставляет интерфейс для добавления детекторов, просмотра списка активных
+ *          детекторов и найденных объектов.
  */
 class DetectionPanel : public QDockWidget {
     Q_OBJECT
 
 public:
-    /**
-     * @brief Конструктор боковой панели управления.
-     * @param parent Указатель на родительский виджет (по умолчанию nullptr).
-     */
+
     explicit DetectionPanel(QWidget *parent = nullptr);
 
-    /**
-     * @brief Виртуальный деструктор по умолчанию.
-     */
-    ~DetectionPanel() override = default;
+    ~DetectionPanel() override;
 
 signals:
     /**
@@ -90,6 +74,32 @@ signals:
      */
     void deleteDetectorRequested(int index);
 
+protected:
+    /**
+     * @brief Обработчик показа панели.
+     * @details При первом показе создает ярлычок и применяет начальную ширину.
+     * @param event Указатель на объект события.
+     */
+    void showEvent(QShowEvent *event) override;
+
+    /**
+     * @brief Обработчик скрытия панели.
+     * @param event Указатель на объект события.
+     */
+    void hideEvent(QHideEvent *event) override;
+
+    /**
+     * @brief Обработчик перемещения панели.
+     * @param event Указатель на объект события.
+     */
+    void moveEvent(QMoveEvent *event) override;
+
+    /**
+     * @brief Обработчик изменения размера панели.
+     * @param event Указатель на объект события.
+     */
+    void resizeEvent(QResizeEvent *event) override;
+
 private slots:
     /**
      * @brief Слот-обработчик нажатия на кнопку создания детектора.
@@ -102,20 +112,59 @@ private slots:
     void onDeleteClicked();
 
     /**
-     * @brief Слот переключения состояния панели (сворачивание/разворачивание).
+     * @brief Слот переключения состояния панели (свернуть/развернуть).
+     * @details При сворачивании запоминает текущую ширину, при разворачивании
+     *          восстанавливает ее в пределах [MinWidth, MaxWidth] из конфига.
      */
     void toggleCollapse();
 
 private:
     /**
-     * @brief Инициализирует и компонует графические элементы интерфейса панели.
+     * @brief Создает и компонует элементы интерфейса панели.
+     * @details Формирует две страницы: развернутую (шапка + содержимое)
+     *          и свернутую (вертикальный текст), а также связывает сигналы.
      */
     void setupUI();
 
-    QWidget* m_contentContainer{nullptr}; ///< Внутренний контейнер со всеми элементами интерфейса (для скрытия)
-    DetectionPanelHeader* m_headerWidget{nullptr}; ///< Интерактивная шапка панели с поддержкой вертикального текста
-    QPushButton* m_btnAdd{nullptr}; ///< Кнопка создания нового детектора («+ Add detector»)
-    QListWidget* m_detectorListWidget{nullptr}; ///< Список активных работающих детекторов
-    QListWidget* m_objectListWidget{nullptr}; ///< Список найденных на холсте геометрических объектов (блок OBJ)
-    bool m_isCollapsed{false}; ///< Текущее состояние панели (true — свернута, false — развернута)
+    /**
+     * @brief Устанавливает допустимый диапазон ширины панели.
+     * @param minW Минимальная ширина в пикселях.
+     * @param maxW Максимальная ширина в пикселях.
+     */
+    void applyWidthLimits(int minW, int maxW);
+
+    /**
+     * @brief Задает панели конкретную ширину через QMainWindow::resizeDocks().
+     * @details Вызов откладывается до возврата в цикл событий, чтобы layout
+     *          главного окна успел учесть новые ограничения ширины.
+     * @param width Требуемая ширина в пикселях.
+     */
+    void applyDockWidth(int width);
+
+    /**
+     * @brief Создает ярлычок сворачивания, если он еще не создан.
+     * @details Родителем ярлычка является главное окно, поэтому он может
+     *          выступать за левую границу панели.
+     */
+    void ensureTab();
+
+    /**
+     * @brief Обновляет ярлычок: положение, видимость и направление стрелки.
+     * @details Ставит его слева от панели по центру ее высоты. Стрелка смотрит
+     *          вправо, когда панель развернута, и влево, когда свернута.
+     */
+    void updateTab();
+
+    QWidget *m_rootWidget{nullptr}; ///< Корневой виджет панели, содержит обе страницы
+    QWidget *m_expandedPage{nullptr}; ///< Страница развернутого состояния (шапка и содержимое)
+    QWidget *m_collapsedPage{nullptr}; ///< Страница свернутого состояния (полоска с вертикальным текстом)
+
+    QPointer<QToolButton> m_tab; ///< Ярлычок-закладка слева от панели (свернуть/развернуть)
+    QPushButton *m_btnAdd{nullptr}; ///< Кнопка создания нового детектора («+ Add detector»)
+    QListWidget *m_detectorListWidget{nullptr}; ///< Список активных детекторов
+    QListWidget *m_objectListWidget{nullptr}; ///< Список найденных на холсте геометрических объектов
+
+    bool m_isCollapsed{false}; ///< Текущее состояние панели (true — свернута)
+    bool m_initialWidthApplied{false}; ///< Флаг однократного применения начальной ширины при первом показе
+    int m_expandedWidth{0}; ///< Запомненная ширина панели в развернутом состоянии
 };
