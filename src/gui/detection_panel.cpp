@@ -11,6 +11,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <QMenu>
 
 namespace {
 const QString kPanelTitle = QStringLiteral("Analysis & Detectors");
@@ -70,6 +71,26 @@ DetectionPanel::~DetectionPanel() {
     delete m_tab.data(); // ярлычок живёт в главном окне и сам не удалится вместе с панелью
 }
 
+void DetectionPanel::addDetectorItem(const QString &name) {
+    if (m_detectorListWidget) {
+        m_detectorListWidget->addItem(name);
+    }
+}
+
+void DetectionPanel::removeDetectorItem(const QString &name) {
+    if (!m_detectorListWidget)
+        return;
+
+    // Ищем элемент по точному совпадению текста
+    QList<QListWidgetItem*> items = m_detectorListWidget->findItems(name, Qt::MatchExactly);
+    for (QListWidgetItem *item : items) {
+        int row = m_detectorListWidget->row(item);
+        if (row >= 0) {
+            delete m_detectorListWidget->takeItem(row);
+        }
+    }
+}
+
 void DetectionPanel::setupUI() {
     m_rootWidget = new QWidget(this);
     auto *rootLayout = new QVBoxLayout(m_rootWidget);
@@ -103,6 +124,10 @@ void DetectionPanel::setupUI() {
     m_detectorListWidget = new QListWidget(content);
     m_detectorListWidget->setMaximumHeight(config_gui::kActiveDetectorsMaxHeight);
     contentLayout->addWidget(m_detectorListWidget);
+
+    m_detectorListWidget->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_detectorListWidget, &QListWidget::customContextMenuRequested,
+            this, &DetectionPanel::onDetectorContextMenu);
 
     contentLayout->addWidget(new QLabel(tr("Found objects:"), content));
     m_objectListWidget = new QListWidget(content);
@@ -246,6 +271,24 @@ void DetectionPanel::toggleCollapse() {
         applyDockWidth(std::clamp(m_expandedWidth, minW, maxW));
     }
     updateTab();
+}
+
+void DetectionPanel::onDetectorContextMenu(const QPoint &pos) {
+    // Проверяем, кликнули ли мы по конкретному элементу списка
+    QListWidgetItem *item = m_detectorListWidget->itemAt(pos);
+    if (!item)
+        return;
+
+    QMenu contextMenu(this);
+    QAction *deleteAction = contextMenu.addAction("Delete Detector");
+
+    // Показываем меню в точке клика курсора
+    QAction *selectedAction = contextMenu.exec(m_detectorListWidget->mapToGlobal(pos));
+
+    if (selectedAction == deleteAction) {
+        QString detectorName = item->text();   // Берем уникальное имя из строки
+        emit deleteDetectorRequested(detectorName); // Передаем его наверх
+    }
 }
 
 void DetectionPanel::onCreateClicked() {

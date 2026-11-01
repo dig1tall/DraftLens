@@ -62,6 +62,18 @@ public:
 
     ~DetectionPanel() override;
 
+    /**
+     * @brief Добавляет новый элемент детектора в список активных.
+     * @param name Название детектора для отображения в списке.
+     */
+    void addDetectorItem(const QString &name);
+
+    /**
+     * @brief Удаляет элемент детектора из списка активных по индексу.
+     * @param index Порядковый номер элемента в списке.
+     */
+    void removeDetectorItem(const QString &name);
+
 signals:
     /**
      * @brief Сигнал, запрашивающий создание нового экземпляра детектора.
@@ -72,7 +84,7 @@ signals:
      * @brief Сигнал, запрашивающий удаление существующего детектора.
      * @param index Порядковый номер (индекс) детектора в списке для удаления.
      */
-    void deleteDetectorRequested(int index);
+    void deleteDetectorRequested(const QString &detectorName);
 
 protected:
     /**
@@ -117,6 +129,12 @@ private slots:
      *          восстанавливает ее в пределах [MinWidth, MaxWidth] из конфига.
      */
     void toggleCollapse();
+
+    /**
+     * @brief Слот для отображения контекстного меню при клике правой кнопкой мыши по списку детекторов.
+     * @param pos Координаты точки клика относительно виджета списка.
+     */
+    void onDetectorContextMenu(const QPoint &pos);
 
 private:
     /**

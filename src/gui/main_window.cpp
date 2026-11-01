@@ -1,5 +1,6 @@
 #include "gui/main_window.h"
-
+#include "gui/detector_config_dialog.h"
+#include "core/detection_worker.h"
 #include "config.h"
 
 #include <QColorDialog>
@@ -17,6 +18,7 @@
 #include <QInputDialog>
 #include <QSpinBox>
 #include <QFormLayout>
+#include <QThread>
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -28,6 +30,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     setupStatusBar();
     setupDetectionPanel();
     setupShortcuts();
+}
+
+MainWindow::~MainWindow() {
+    for (auto& info : m_activeDetectors) {
+        if (info.thread) {
+            info.thread->quit();
+            info.thread->wait();
+        }
+    }
 }
 
 void MainWindow::setupCentralWidget() {
@@ -188,13 +199,55 @@ void MainWindow::setupDetectionPanel() {
     m_detectionPanel = new DetectionPanel(this);
     addDockWidget(Qt::RightDockWidgetArea, m_detectionPanel);
 
-    // Здесь в будущем удобно прописывать все connect-ы для панели
     connect(m_detectionPanel, &DetectionPanel::createDetectorRequested, this, [this]() {
-        // TODO: Вызов диалога создания детектора
+        DetectorConfigDialog dialog(this);
+        if (dialog.exec() == QDialog::Accepted) {
+            DetectionWorker::DetectorType selectedType = dialog.getSelectedDetectorType();
+
+            // Генерируем уникальное имя и ID
+            int currentId = m_nextDetectorId++;
+            QString detectorName = QString("Geometry Detector #%1").arg(currentId);
+
+            // Создаем поток и воркер
+            QThread *thread = new QThread(this);
+            DetectionWorker *worker = new DetectionWorker(selectedType);
+            worker->moveToThread(thread);
+
+            connect(thread, &QThread::finished, worker, &QObject::deleteLater);
+            connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+
+            thread->start();
+
+            // Сохраняем в вектор (можно добавить поле id в структуру ActiveDetectorInfo, если пригодится)
+            m_activeDetectors.append({detectorName, thread, worker});
+
+            // Передаем имя на панель
+            m_detectionPanel->addDetectorItem(detectorName);
+        }
     });
 
-    connect(m_detectionPanel, &DetectionPanel::deleteDetectorRequested, this, [this](int index) {
-        // TODO: Логика удаления детектора
+    connect(m_detectionPanel, &DetectionPanel::deleteDetectorRequested, this, [this](const QString &detectorName) {
+        // Ищем детектор в векторе по имени
+        auto it = std::find_if(m_activeDetectors.begin(), m_activeDetectors.end(),
+            [&detectorName](const ActiveDetectorInfo &info) {
+                return info.name == detectorName;
+            });
+
+        if (it == m_activeDetectors.end())
+            return;
+
+        // 1. Останавливаем поток
+        if (it->thread) {
+            it->thread->quit();
+            it->thread->wait();
+        }
+
+        // 2. Удаляем из вектора
+        int index = std::distance(m_activeDetectors.begin(), it);
+        m_activeDetectors.erase(it);
+
+        // 3. Удаляем визуальный элемент из списка на панели
+        m_detectionPanel->removeDetectorItem(detectorName);
     });
 }
 

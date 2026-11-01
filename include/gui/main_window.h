@@ -2,6 +2,7 @@
 
 #include "paint_canvas.h"
 #include "detection_panel.h"
+#include "../core/detection_worker.h"
 
 #include <QMainWindow>      // каркас главного окна
 #include <QScrollArea>      // виджет полос прокрутки для холста
@@ -20,6 +21,15 @@ class MainWindow : public QMainWindow {
 
 public:
     /**
+     * @brief Структура хранящая информацию об активном детекторе
+     */
+    struct ActiveDetectorInfo {
+        QString name;
+        QThread *thread{nullptr};
+        DetectionWorker *worker{nullptr};
+    };
+
+    /**
      * @brief Конструктор главного окна.
      * @param parent Указатель на родительский виджет.
      */
@@ -28,7 +38,7 @@ public:
     /**
      * @brief Виртуальный деструктор по умолчанию.
      */
-    ~MainWindow() override = default;
+    ~MainWindow() override;
 
 private:
     // ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА
@@ -164,6 +174,9 @@ private:
 
     QLabel* m_statusPosLabel{nullptr}; ///< Метка координат курсора
     QLabel* m_statusSizeLabel{nullptr}; ///< Метка размера холста
+
+    int m_nextDetectorId{1}; ///< Уникальный генератор ID для детекторов
+    QVector<ActiveDetectorInfo> m_activeDetectors; ///< Список активных детекторов
 
     QString m_currentFilePath; ///< Путь к текущему открытому или сохраненному файлу изображения
 };

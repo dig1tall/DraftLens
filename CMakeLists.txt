@@ -26,6 +26,8 @@ add_executable(DraftLens
         include/gui/main_window.h
         src/gui/detection_panel.cpp
         include/gui/detection_panel.h
+        src/gui/detector_config_dialog.cpp
+        include/gui/detector_config_dialog.h
         # Core модули (ядро детекции и воркер)
         src/core/i_shape_detector.cpp
         include/core/i_shape_detector.h
