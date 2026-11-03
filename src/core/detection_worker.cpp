@@ -1,26 +1,28 @@
 #include "core/detection_worker.h"
 #include "core/geometry_shape_detector.h"
 
-DetectionWorker::DetectionWorker(DetectorType type, QObject* parent): QObject(parent), m_detectorType(type) {}
+DetectionWorker::DetectionWorker(DetectorType type, QObject* parent)
+    : QObject(parent), m_detectorType(type) {
+
+    switch (m_detectorType) {
+        case DetectorType::Geometry: {
+            m_detector = std::make_unique<GeometryShapeDetector>();
+            break;
+        }
+        default:
+            m_detector = std::make_unique<GeometryShapeDetector>();
+            break;
+    }
+}
 
 void DetectionWorker::StartDetect(const cv::Mat& image) {
-    if (image.empty()) {
+    if (image.empty() || !m_detector) {
         emit DetectFinish({});
         return;
     }
 
-    std::unique_ptr<IShapeDetector> detector = nullptr;
-
-    switch (m_detectorType) {
-        case DetectorType::Geometry: {
-            detector = std::make_unique<GeometryShapeDetector>(); break;
-        }
-        default:
-            detector = std::make_unique<GeometryShapeDetector>(); break;
-    }
-
-    detector->Engine(image);
-    std::vector<DetectedObject> objects = detector->getDetectedObjects();
+    m_detector->Engine(image);
+    std::vector<DetectedObject> objects = m_detector->getDetectedObjects();
 
     emit DetectFinish(objects);
 }

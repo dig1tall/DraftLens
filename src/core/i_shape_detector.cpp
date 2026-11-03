@@ -1,7 +1,11 @@
 #include "core/i_shape_detector.h"
+
+#include <iostream>
+
 #include "config.h"
 
 void IShapeDetector::Engine(const cv::Mat& inputImage) {
+    std::cout << "Engine start\n";
     if (!m_isActive) {
         return;
     }
@@ -10,6 +14,7 @@ void IShapeDetector::Engine(const cv::Mat& inputImage) {
     ImagePreprocessing();
     Processing();
     DecisionMaking();
+    std::cout << "Engine end\n";
     //отправка сигнала то что пора запросить инфу, о объектах
 }
 

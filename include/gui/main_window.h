@@ -159,6 +159,10 @@ private:
      */
     void showAboutDialog();
 
+    /**
+     * @brief Слот для запуска анализа изображения всеми активными детекторами.
+     */
+    void runDetection();
 
     // Интерфейс
     PaintCanvas* m_canvas{nullptr}; ///< Виджет интерактивного холста

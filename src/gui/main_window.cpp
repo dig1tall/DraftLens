@@ -46,6 +46,8 @@ void MainWindow::setupCentralWidget() {
 
     m_canvas->setFixedSize(config_gui::kInitialCanvasWidth, config_gui::kInitialCanvasHeight);
 
+    connect(m_canvas, &PaintCanvas::detectionRequested, this, &MainWindow::runDetection);
+
     m_scrollArea = new QScrollArea(this);
     m_scrollArea->setWidget(m_canvas);
     m_scrollArea->setAlignment(Qt::AlignCenter);
@@ -565,4 +567,31 @@ void MainWindow::showAboutDialog() {
         "• Support for image formats (PNG, JPG, BMP)\n\n"
         "Term Project."
     );
+}
+
+void MainWindow::runDetection() {
+    if (m_activeDetectors.isEmpty()) {
+        return;
+    }
+
+    QImage qImg = m_canvas->getImage();
+    if (qImg.isNull()) {
+        return;
+    }
+
+    QImage swapped = qImg.convertToFormat(QImage::Format_RGB32);
+    cv::Mat mat(swapped.height(), swapped.width(), CV_8UC4,
+                const_cast<uchar*>(swapped.bits()), swapped.bytesPerLine());
+
+    cv::Mat matBgr;
+    cv::cvtColor(mat, matBgr, cv::COLOR_BGRA2BGR);
+    cv::Mat frameCopy = matBgr.clone();
+
+
+    for (const auto &info : m_activeDetectors) {
+        if (info.worker) {
+            QMetaObject::invokeMethod(info.worker, "StartDetect", Qt::QueuedConnection,
+                                       Q_ARG(cv::Mat, frameCopy));
+        }
+    }
 }

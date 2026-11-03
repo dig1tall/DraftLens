@@ -161,6 +161,11 @@ signals:
      */
     void canvasResized(const QSize& newSize);
 
+    /**
+     * @brief Сигнал, служащий триггером для запуска фоновых детекторов.
+     */
+    void detectionRequested();
+
 protected:                              //закрыты для внешних, но открыты для наследников
     // Обработчики событий Qt
 

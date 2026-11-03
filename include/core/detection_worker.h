@@ -14,12 +14,11 @@ public:
         //NeuralNetwork
     };
 
-    DetectionWorker(DetectorType type, QObject *parent = nullptr);
+    explicit DetectionWorker(DetectorType type, QObject* parent = nullptr);
 
     ~DetectionWorker() = default;
 
 public slots:
-
     /**
      * @brief Слот для запуска обработки изображения в фоновом потоке.
      * @param image Матрица изображения для анализа.
@@ -35,4 +34,5 @@ signals:
 
 private:
     DetectorType m_detectorType;
+    std::unique_ptr<IShapeDetector> m_detector{nullptr}; ///< Постоянный экземпляр детектора
 };

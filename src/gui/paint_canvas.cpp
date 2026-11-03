@@ -143,9 +143,12 @@ void PaintCanvas::mouseMoveEvent(QMouseEvent* event) {
 }
 
 void PaintCanvas::mouseReleaseEvent(QMouseEvent* event) {
-    if ((event->button() == Qt::LeftButton) && (m_isDrawing) && (m_currentTool == Tool::Pen)) {
-        drawLineTo(event->pos());
+    if ((event->button() == Qt::LeftButton) && (m_isDrawing)) {
+        if (m_currentTool == Tool::Pen) { // TODO: мб ластик еще тут
+            drawLineTo(event->pos());
+        }
         m_isDrawing = false;
+        emit detectionRequested();
     }
 }
 
