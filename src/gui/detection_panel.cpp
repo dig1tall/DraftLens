@@ -12,6 +12,9 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <QMenu>
+#include <QMessageBox>
+
+#include "core/i_shape_detector.h"
 
 namespace {
 const QString kPanelTitle = QStringLiteral("Analysis & Detectors");
@@ -91,6 +94,43 @@ void DetectionPanel::removeDetectorItem(const QString &name) {
     }
 }
 
+void DetectionPanel::updateDetectorObjects(const QString& detectorName, const std::vector<DetectedObject>& objects) {
+    if (!m_objectListWidget)
+        return;
+
+    // Очищаем старый список перед выводом новых данных
+    m_objectListWidget->clear();
+
+    if (objects.empty()) {
+        return;
+    }
+
+    // Проходимся по всем найденным объектам
+    for (const auto& obj : objects) {
+        // 1. Создаем элемент списка, отображающий только название фигуры
+        QString displayName = QString::fromStdString(obj.object_name);
+        if (displayName.isEmpty()) {
+            displayName = "Unnamed Object";
+        }
+
+        QListWidgetItem* item = new QListWidgetItem(displayName, m_objectListWidget);
+
+        // 2. Формируем полную информацию для сохранения в элемент
+        QString fullInfo = QString("Detector: %1\n").arg(detectorName);
+        fullInfo += QString("Object Name: %1\n\n").arg(QString::fromStdString(obj.object_name));
+
+        fullInfo += QString("Bounding Box:\n");
+        fullInfo += QString("  X: %1, Y: %2\n").arg(obj.bounding_box.x).arg(obj.bounding_box.y);
+        fullInfo += QString("  Width: %1, Height: %2\n\n").arg(obj.bounding_box.width).arg(obj.bounding_box.height);
+
+        fullInfo += QString("Contour / Keypoints:\n");
+        fullInfo += QString("  Total points: %1").arg(obj.points.size());
+
+        // 3. Сохраняем собранную инфу в пользовательскую роль элемента
+        item->setData(Qt::UserRole, fullInfo);
+    }
+}
+
 void DetectionPanel::setupUI() {
     m_rootWidget = new QWidget(this);
     auto *rootLayout = new QVBoxLayout(m_rootWidget);
@@ -132,6 +172,13 @@ void DetectionPanel::setupUI() {
     contentLayout->addWidget(new QLabel(tr("Found objects:"), content));
     m_objectListWidget = new QListWidget(content);
     contentLayout->addWidget(m_objectListWidget, 1);
+    connect(m_objectListWidget, &QListWidget::itemClicked, this, [](QListWidgetItem* item) {
+        if (!item) return;
+        QString info = item->data(Qt::UserRole).toString();
+        if (!info.isEmpty()) {
+            QMessageBox::information(nullptr, "Object Details", info);
+        }
+    });
 
     expLayout->addWidget(content, 1);
     rootLayout->addWidget(m_expandedPage);

@@ -3,6 +3,7 @@
 #include <QDockWidget>
 #include <QPointer>
 #include <QWidget>
+#include "core/i_shape_detector.h"
 
 class QListWidget;
 class QPushButton;
@@ -74,6 +75,7 @@ public:
      */
     void removeDetectorItem(const QString &name);
 
+    void updateDetectorObjects(const QString& detectorName, const std::vector<DetectedObject>& objects);
 signals:
     /**
      * @brief Сигнал, запрашивающий создание нового экземпляра детектора.

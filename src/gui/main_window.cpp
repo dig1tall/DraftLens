@@ -217,6 +217,10 @@ void MainWindow::setupDetectionPanel() {
 
             connect(thread, &QThread::finished, worker, &QObject::deleteLater);
             connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+            connect(worker, &DetectionWorker::DetectFinish, this,
+                [this, detectorName](const std::vector<DetectedObject>& objects) {
+                        m_detectionPanel->updateDetectorObjects(detectorName, objects);
+                    }, Qt::QueuedConnection);
 
             thread->start();
 
