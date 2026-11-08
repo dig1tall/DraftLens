@@ -5,6 +5,8 @@
 #include <QWidget>
 #include "core/i_shape_detector.h"
 
+class QTreeWidget;
+class QTreeWidgetItem;
 class QListWidget;
 class QPushButton;
 class QToolButton;
@@ -74,7 +76,12 @@ public:
      * @param index Порядковый номер элемента в списке.
      */
     void removeDetectorItem(const QString &name);
-
+    
+    /**
+     * @brief Обновляет список найденных объектов для указанного детектора в виде дерева с деталями.
+     * @param detectorName Имя детектора, приславшего результаты.
+     * @param objects Вектор распознанных объектов DetectedObject.
+     */
     void updateDetectorObjects(const QString& detectorName, const std::vector<DetectedObject>& objects);
 signals:
     /**
@@ -182,7 +189,7 @@ private:
     QPointer<QToolButton> m_tab; ///< Ярлычок-закладка слева от панели (свернуть/развернуть)
     QPushButton *m_btnAdd{nullptr}; ///< Кнопка создания нового детектора («+ Add detector»)
     QListWidget *m_detectorListWidget{nullptr}; ///< Список активных детекторов
-    QListWidget *m_objectListWidget{nullptr}; ///< Список найденных на холсте геометрических объектов
+    QTreeWidget *m_objectListWidget{nullptr}; ///< Список найденных на холсте геометрических объектов
 
     bool m_isCollapsed{false}; ///< Текущее состояние панели (true — свернута)
     bool m_initialWidthApplied{false}; ///< Флаг однократного применения начальной ширины при первом показе

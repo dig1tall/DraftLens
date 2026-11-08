@@ -12,8 +12,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <QMenu>
-#include <QMessageBox>
-
+#include <QTreeWidgetItem>
 #include "core/i_shape_detector.h"
 
 namespace {
@@ -98,36 +97,33 @@ void DetectionPanel::updateDetectorObjects(const QString& detectorName, const st
     if (!m_objectListWidget)
         return;
 
-    // Очищаем старый список перед выводом новых данных
     m_objectListWidget->clear();
 
     if (objects.empty()) {
         return;
     }
 
-    // Проходимся по всем найденным объектам
     for (const auto& obj : objects) {
-        // 1. Создаем элемент списка, отображающий только название фигуры
         QString displayName = QString::fromStdString(obj.object_name);
         if (displayName.isEmpty()) {
             displayName = "Unnamed Object";
         }
 
-        QListWidgetItem* item = new QListWidgetItem(displayName, m_objectListWidget);
+        // 1. Создаем главный элемент строки (название фигуры)
+        QTreeWidgetItem* shapeItem = new QTreeWidgetItem(m_objectListWidget);
+        shapeItem->setText(0, displayName);
 
-        // 2. Формируем полную информацию для сохранения в элемент
-        QString fullInfo = QString("Detector: %1\n").arg(detectorName);
-        fullInfo += QString("Object Name: %1\n\n").arg(QString::fromStdString(obj.object_name));
+        // 2. Создаем дочерние элементы с деталями, которые спрятаны внутри ветки
+        new QTreeWidgetItem(shapeItem, {QString("Detector: %1").arg(detectorName)});
 
-        fullInfo += QString("Bounding Box:\n");
-        fullInfo += QString("  X: %1, Y: %2\n").arg(obj.bounding_box.x).arg(obj.bounding_box.y);
-        fullInfo += QString("  Width: %1, Height: %2\n\n").arg(obj.bounding_box.width).arg(obj.bounding_box.height);
+        QString boxStr = QString("Box: X:%1 Y:%2 W:%3 H:%4")
+            .arg(obj.bounding_box.x)
+            .arg(obj.bounding_box.y)
+            .arg(obj.bounding_box.width)
+            .arg(obj.bounding_box.height);
+        new QTreeWidgetItem(shapeItem, {boxStr});
 
-        fullInfo += QString("Contour / Keypoints:\n");
-        fullInfo += QString("  Total points: %1").arg(obj.points.size());
-
-        // 3. Сохраняем собранную инфу в пользовательскую роль элемента
-        item->setData(Qt::UserRole, fullInfo);
+        new QTreeWidgetItem(shapeItem, {QString("Points count: %1").arg(obj.points.size())});
     }
 }
 
@@ -170,13 +166,18 @@ void DetectionPanel::setupUI() {
             this, &DetectionPanel::onDetectorContextMenu);
 
     contentLayout->addWidget(new QLabel(tr("Found objects:"), content));
-    m_objectListWidget = new QListWidget(content);
+
+    // Меняем QListWidget на QTreeWidget
+    m_objectListWidget = new QTreeWidget(content);
+    m_objectListWidget->setHeaderHidden(true); // Скрываем шапку таблицы, чтобы выглядело как аккуратный список
     contentLayout->addWidget(m_objectListWidget, 1);
-    connect(m_objectListWidget, &QListWidget::itemClicked, this, [](QListWidgetItem* item) {
+
+    // При клике на строку — элегантно разворачиваем/сворачиваем ветку с деталями
+    connect(m_objectListWidget, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem* item, int column) {
         if (!item) return;
-        QString info = item->data(Qt::UserRole).toString();
-        if (!info.isEmpty()) {
-            QMessageBox::information(nullptr, "Object Details", info);
+        // Если это родительский элемент (название фигуры), переключаем его состояние (развернуто/свернуто)
+        if (item->parent() == nullptr) {
+            item->setExpanded(!item->isExpanded());
         }
     });
 
