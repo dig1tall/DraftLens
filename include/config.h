@@ -54,7 +54,7 @@ namespace config_cv {
     inline constexpr double kThresholdValue = 250;
     inline constexpr double kThresholdMax   = 255;
 
-    inline constexpr cv::RetrievalModes kFindContourMode = cv::RETR_TREE;
+    inline constexpr cv::RetrievalModes kFindContourMode = cv::RETR_EXTERNAL;
     inline constexpr cv::ContourApproximationModes kContourApproxMethod = cv::CHAIN_APPROX_SIMPLE;
 
     inline constexpr bool   kUseApproxStaticEps     = false;

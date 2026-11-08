@@ -53,6 +53,8 @@ bool PaintCanvas::loadImage(const QString& filePath) {
     setFixedSize(m_image.size());
     emit canvasResized(m_image.size());
     update();
+
+    emit detectionRequested();
     return true;
 }
 
@@ -72,6 +74,7 @@ void PaintCanvas::undo() {
     m_redoStack.push(m_image);
     m_image = m_undoStack.pop();
     update();
+    emit detectionRequested();
 }
 
 void PaintCanvas::redo() {
@@ -80,6 +83,7 @@ void PaintCanvas::redo() {
     m_undoStack.push(m_image);
     m_image = m_redoStack.pop();
     update();
+    emit detectionRequested();
 }
 
 bool PaintCanvas::canUndo() const { return !m_undoStack.isEmpty(); }
@@ -103,6 +107,7 @@ void PaintCanvas::resizeCanvas(int newWidth, int newHeight) {
     update();
 
     emit canvasResized(m_image.size());
+    emit detectionRequested();
 }
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
@@ -116,6 +121,7 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
         if (m_currentTool == Tool::Fill) {
             saveState();
             floodFill(event->pos(), m_penColor);
+            emit detectionRequested();
         } else if (m_currentTool == Tool::Eyedropper) {
             m_isDrawing = false;
             // Считываем цвет пикселя в точке клика
@@ -144,7 +150,7 @@ void PaintCanvas::mouseMoveEvent(QMouseEvent* event) {
 
 void PaintCanvas::mouseReleaseEvent(QMouseEvent* event) {
     if ((event->button() == Qt::LeftButton) && (m_isDrawing)) {
-        if (m_currentTool == Tool::Pen) { // TODO: мб ластик еще тут
+        if (m_currentTool == Tool::Pen || m_currentTool == Tool::Eraser) {
             drawLineTo(event->pos());
         }
         m_isDrawing = false;
