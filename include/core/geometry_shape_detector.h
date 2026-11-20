@@ -1,6 +1,7 @@
 #pragma once
 #include "i_shape_detector.h"
 #include <utility>
+#include <string>
 
 /**
  * @brief Детектор геометрических фигур.
@@ -18,11 +19,11 @@ public:
         ScaleneTriangle,          ///< Произвольный треугольник
         EquilateralTriangle,      ///< Равносторонний треугольник
         RightTriangle,            ///< Прямоугольный треугольник
-        Quadrilateral,            ///< Произвольный четырехугольник
+        Quadrilateral,            ///< Произвольный четырёхугольник
         Rectangle,                ///< Прямоугольник
         Square,                   ///< Квадрат
         Polygon,                  ///< Многоугольник
-        Ellipse,                  ///< Элипс
+        Ellipse,                  ///< Эллипс
         Circle                    ///< Круг
     };
 
@@ -35,19 +36,19 @@ public:
 
 protected:
     /**
-     * @brief Предобработка входного изображения (например, перевод в оттенки серого, размытие, фильтрация Кэнни).
+     * @brief Предобработка входного изображения.
      */
-    void ImagePreprocessing() override;
+    void imagePreprocessing() override;
 
     /**
      * @brief Основная обработка и подготовка контуров.
      */
-    void Processing() override;
+    void processing() override;
 
     /**
      * @brief Принятие решений и заполнение результатов.
      */
-    void DecisionMaking() override;
+    void decisionMaking() override;
 
 private:
     /**
@@ -55,7 +56,7 @@ private:
      * @param type Тип фигуры.
      * @return Название фигуры в виде строки.
      */
-    static std::string ShapeTypeToString(ShapeType type);
+    static std::string shapeTypeToString(ShapeType type);
 
     /**
      * @brief Вычисляет Евклидово расстояние между двумя точками.
@@ -70,28 +71,28 @@ private:
      * @param contour Аппроксимированный контур треугольника.
      * @return Определенный тип ShapeType.
      */
-    static ShapeType ClassifyTriangle(const std::vector<cv::Point>& contour);
+    static ShapeType classifyTriangle(const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Классифицирует четырехугольник.
+     * @brief Классифицирует четырёхугольник.
      * @param contour Аппроксимированный контур четырехугольника.
      * @return Определенный тип ShapeType.
      */
-    static ShapeType ClassifyQuadrilateral(const std::vector<cv::Point>& contour);
+    static ShapeType classifyQuadrilateral(const std::vector<cv::Point>& contour);
 
     /**
-     * @brief Классифицирует многоугольник или же элипс.
+     * @brief Классифицирует многоугольник или кривую замкнутую фигуру.
      * @param contour Аппроксимированный контур.
      * @return Определенный тип ShapeType.
      */
-    static ShapeType ClassifyPolygonOrCurve(const std::vector<cv::Point>& contour);
+    static ShapeType classifyPolygonOrCurve(const std::vector<cv::Point>& contour);
 
     /**
      * @brief Приводит размер ядра размытия к допустимому значению.
      * @param k Запрошенный размер ядра (из конфига).
      * @return Допустимый размер ядра: нечётное число >= 1.
      */
-    static int NormalizeKernelSize(const int k);
+    static int normalizeKernelSize(const int k);
 
     /**
      * @brief Нормализует пороговые значения для алгоритма Кэнни.
@@ -99,7 +100,7 @@ private:
      * @param threshold_high Верхний порог.
      * @return Пара нормализованных порогов.
      */
-    static std::pair<double, double> NormalizeCannyThreshold(
+    static std::pair<double, double> normalizeCannyThreshold(
         const double threshold_low, const double threshold_high);
 
     std::vector<std::vector<cv::Point>> m_contours; ///< Сырые контуры, найденные на изображении

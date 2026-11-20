@@ -4,11 +4,15 @@
 #include "detection_panel.h"
 #include "../core/detection_worker.h"
 
+#include <functional>
 #include <QMainWindow>      // каркас главного окна
 #include <QScrollArea>      // виджет полос прокрутки для холста
 #include <QToolBar>         // панели и элементы управления
 #include <QButtonGroup>
 #include <QPushButton>
+#include <QLabel>
+#include <QVector>
+#include <QThread>
 
 /**
  * @brief Главное окно приложения DraftLens.
@@ -21,22 +25,22 @@ class MainWindow : public QMainWindow {
 
 public:
     /**
-     * @brief Структура хранящая информацию об активном детекторе
+     * @brief Структура, хранящая информацию об активном детекторе.
      */
     struct ActiveDetectorInfo {
         QString name;
-        QThread *thread{nullptr};
-        DetectionWorker *worker{nullptr};
+        QThread* thread{nullptr};
+        DetectionWorker* worker{nullptr};
     };
 
     /**
      * @brief Конструктор главного окна.
      * @param parent Указатель на родительский виджет.
      */
-    explicit MainWindow(QWidget *parent = nullptr);
+    explicit MainWindow(QWidget* parent = nullptr);
 
     /**
-     * @brief Виртуальный деструктор по умолчанию.
+     * @brief Деструктор главного окна.
      */
     ~MainWindow() override;
 
@@ -53,12 +57,12 @@ private:
     void setupToolBar();
 
     /**
-     * @brief Настраивает верхнее меню приложения (MenuBar).
+     * @brief Настраивает верхнее меню приложения.
      */
     void setupMenuBar();
 
     /**
-     * @brief Настраивает строку состояния приложения (StatusBar).
+     * @brief Настраивает строку состояния приложения.
      * @details Добавляет индикаторы текущих координат курсора и размера холста.
      */
     void setupStatusBar();
@@ -70,58 +74,57 @@ private:
     void setupDetectionPanel();
 
     /**
-     * @brief Настраивает глобальные горячие клавиши (Shortcuts).
+     * @brief Настраивает глобальные горячие клавиши.
      */
     void setupShortcuts();          // Настройка хоткеев Ctrl+Z / Ctrl+Y
 
 
     // СОЗДАНИЕ КОМПОНЕНТОВ
     /**
-     * @brief Создает виджет с кнопками отмены и повтора действий (Undo / Redo)
+     * @brief Создает виджет с кнопками отмены и повтора действий.
      */
     QWidget* createUndoRedoWidget(); // Создает кнопки Undo / Redo
 
     /**
-    * @brief Создает виджет управления толщиной кисти (ползунок с кнопками "-" и "+")
+    * @brief Создает виджет управления толщиной кисти.
     */
     QWidget* createPenWidthWidget();
 
     /**
-     * @brief Создает кнопку выбора инструмента «Перо».
+     * @brief Создает кнопку выбора инструмента "Кисть".
      */
     QWidget* createPenButton();
 
     /**
-     * @brief Создает кнопку переключения в режим ластика
-     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @brief Создает кнопку выбора инструмента "Ластик".
      */
     QWidget* createEraserButton();
 
     /**
-     * @brief Создает кнопку включения инструмента Заливка
+     * @brief Создает кнопку выбора инструмента "Заливка".
      */
     QWidget* createFillButton();
 
     /**
-     * @brief Создает кнопку включения инструмента «Пипетка» (Eyedropper)
-     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @brief Создает кнопку включения инструмента "Пипетка".
+     * @param updateIndicator Функция-хелпер для обновления визуального индикатора цвета
      */
     QWidget* createEyedropperButton(const std::function<void(const QColor&)>& updateIndicator);
 
     /**
-     * @brief Создает кнопку полной очистки холста
+     * @brief Создает кнопку полной очистки холста.
      */
     QWidget* createClearButton();
 
     /**
-     * @brief Создает палитру пресетов цвета
-     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @brief Создает палитру пресетов цвета.
+     * @param updateIndicator Функция-хелпер для обновления визуального индикатора цвета
      */
     QWidget* createPaletteWidget(const std::function<void(const QColor&)>& updateIndicator);
 
     /**
-     * @brief Создает кнопку вызова диалогового окна выбора произвольного цвета (Palette...)
-     * @param updateIndicator Функция-хелпер для обновления visual-индикатора цвета
+     * @brief Создает кнопку вызова диалогового окна выбора произвольного цвета.
+     * @param updateIndicator Функция-хелпер для обновления визуального индикатора цвета
      */
     QWidget* createCustomColorButton(const std::function<void(const QColor&)>& updateIndicator);
 
@@ -144,7 +147,7 @@ private:
     bool saveFile();
 
     /**
-     * @brief Вызывает диалог "Сохранить как..." для сохранения изображения.
+     * @brief Вызывает диалоговое окно для сохранения изображения.
      * @return true, если сохранение прошло успешно.
      */
     bool saveFileAs();
@@ -155,12 +158,12 @@ private:
     void resizeCanvasDialog();
 
     /**
-     * @brief Отображает диалоговое окно «О программе».
+     * @brief Вызывает диалоговое окно "О программе".
      */
     void showAboutDialog();
 
     /**
-     * @brief Слот для запуска анализа изображения всеми активными детекторами.
+     * @brief Запуск анализа изображения всеми активными детекторами.
      */
     void runDetection();
 
@@ -171,7 +174,7 @@ private:
     QButtonGroup* m_toolGroup{nullptr}; ///< Группа эксклюзивного выбора инструментов
     DetectionPanel* m_detectionPanel{nullptr}; ///< Боковая панель управления детекторами и найденными объектами
 
-    QPushButton* m_penBtn{nullptr}; ///< Кнопка инструмента «Перо»
+    QPushButton* m_penBtn{nullptr}; ///< Кнопка инструмента «Кисть»
     QPushButton* m_eraserBtn{nullptr}; ///< Кнопка инструмента «Ластик»
     QPushButton* m_fillBtn{nullptr}; ///< Кнопка инструмента «Заливка»
     QPushButton* m_eyedropperBtn{nullptr}; ///< Кнопка инструмента «Пипетка»

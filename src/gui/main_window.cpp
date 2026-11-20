@@ -20,7 +20,7 @@
 #include <QFormLayout>
 #include <QThread>
 
-MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
+MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
     resize(config_gui::kDefaultWindowWidth, config_gui::kDefaultWindowHeight);
 

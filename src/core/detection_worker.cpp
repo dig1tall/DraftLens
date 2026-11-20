@@ -21,7 +21,7 @@ void DetectionWorker::StartDetect(const cv::Mat& image) {
         return;
     }
 
-    m_detector->Engine(image);
+    m_detector->engine(image);
     std::vector<DetectedObject> objects = m_detector->getDetectedObjects();
 
     emit DetectFinish(objects);

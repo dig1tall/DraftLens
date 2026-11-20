@@ -13,9 +13,15 @@ class DetectorConfigDialog : public QDialog {
     Q_OBJECT
 
 public:
-
+    /**
+     * @brief Конструктор диалогового окна конфигурации детектора.
+     * @param parent Родительский виджет.
+     */
     explicit DetectorConfigDialog(QWidget *parent = nullptr);
 
+    /**
+     * @brief Деструктор по умолчанию.
+     */
     ~DetectorConfigDialog() override = default;
 
     /**

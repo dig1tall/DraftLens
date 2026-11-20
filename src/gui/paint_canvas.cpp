@@ -1,4 +1,4 @@
-#include "gui/paint_canvas.h" //поменять пути в CMakeList
+#include "gui/paint_canvas.h"
 
 #include "config.h"
 

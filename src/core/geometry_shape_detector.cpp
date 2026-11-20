@@ -1,17 +1,18 @@
 #include "core/geometry_shape_detector.h"
 #include <opencv2/imgproc.hpp>
 #include <algorithm>
+#include "config.h"
 
-void GeometryShapeDetector::ImagePreprocessing() {
+void GeometryShapeDetector::imagePreprocessing() {
     cv::cvtColor(m_image, m_image, cv::COLOR_BGR2GRAY);
 
-    const int kSize = NormalizeKernelSize(config_cv::kBlurKernelSize);
+    const int kSize = normalizeKernelSize(config_cv::kBlurKernelSize);
     cv::GaussianBlur(m_image, m_image, cv::Size(kSize,kSize), config_cv::kSigma);
-};
+}
 
-void GeometryShapeDetector::Processing() {
+void GeometryShapeDetector::processing() {
     if (config_cv::kUseCanny) {
-        const auto [low, high] = NormalizeCannyThreshold(config_cv::kCannyLow,
+        const auto [low, high] = normalizeCannyThreshold(config_cv::kCannyLow,
                                                  config_cv::kCannyHigh);
         cv::Canny(m_image, m_image, low,high, config_cv::kSobelSize, config_cv::kL2gradient);
 
@@ -44,7 +45,7 @@ void GeometryShapeDetector::Processing() {
 
 }
 
-void GeometryShapeDetector::DecisionMaking() {
+void GeometryShapeDetector::decisionMaking() {
     for (size_t i = 0; i < m_approxContours.size(); ++i) {
         const auto& contour = m_approxContours[i];
 
@@ -54,15 +55,15 @@ void GeometryShapeDetector::DecisionMaking() {
         ShapeType type{ShapeType::Unknown};
 
         switch (contour.size()) {
-            case 3: type = ClassifyTriangle(contour);        break;
-            case 4: type = ClassifyQuadrilateral(contour);   break;
-            default: type = ClassifyPolygonOrCurve(contour); break;
+            case 3: type = classifyTriangle(contour);        break;
+            case 4: type = classifyQuadrilateral(contour);   break;
+            default: type = classifyPolygonOrCurve(contour); break;
         }
 
         if (type != ShapeType::Unknown) {
             DetectedObject obj;
 
-            obj.object_name = ShapeTypeToString(type);
+            obj.object_name = shapeTypeToString(type);
             obj.points = contour;
             obj.bounding_box = cv::boundingRect(contour);
             m_detectedObjects.push_back(obj);
@@ -70,7 +71,7 @@ void GeometryShapeDetector::DecisionMaking() {
     }
 }
 
-std::string GeometryShapeDetector::ShapeTypeToString(const ShapeType type) {
+std::string GeometryShapeDetector::shapeTypeToString(const ShapeType type) {
     switch (type) {
         case ShapeType::ScaleneTriangle:        return "Scalene Triangle";
         case ShapeType::EquilateralTriangle:    return "Equilateral Triangle";
@@ -90,7 +91,7 @@ double GeometryShapeDetector::getDistance(const cv::Point& a, const cv::Point& b
     return cv::norm(a-b);
 }
 
-GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyTriangle(const std::vector<cv::Point>& contour) {
+GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyTriangle(const std::vector<cv::Point>& contour) {
     if (contour.size() != 3) {
         return ShapeType::Unknown;
     }
@@ -124,7 +125,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyTriangle(const s
     return ShapeType::ScaleneTriangle;
 }
 
-GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyQuadrilateral(const std::vector<cv::Point>& contour) {
+GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyQuadrilateral(const std::vector<cv::Point>& contour) {
     if (contour.size() != 4) {
         return ShapeType::Unknown;
     }
@@ -161,7 +162,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyQuadrilateral(co
     return ShapeType::Quadrilateral;
 }
 
-GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyPolygonOrCurve(const std::vector<cv::Point> &contour) {
+GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyPolygonOrCurve(const std::vector<cv::Point> &contour) {
     if (contour.size() < 5) {
         return ShapeType::Unknown;
     }
@@ -172,7 +173,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyPolygonOrCurve(c
         const double ellipse_area = CV_PI * (fitted_ellipse.size.width / 2.0) * (fitted_ellipse.size.height / 2.0);
         const double contour_area = cv::contourArea(contour);
 
-        if (ellipse_area > config_cv::kMinSideLength) {
+        if (ellipse_area > config_cv::kMinSideLength * config_cv::kMinSideLength) {
             double area_ratio = contour_area / ellipse_area;
 
             // Если площадь контура хорошо совпадает с эллипсом (например, > 85%)
@@ -194,13 +195,13 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::ClassifyPolygonOrCurve(c
     return ShapeType::Polygon;
 }
 
-int GeometryShapeDetector::NormalizeKernelSize(const int k) {
+int GeometryShapeDetector::normalizeKernelSize(const int k) {
     if (k < 1) return 1;
     if (k % 2 == 0) return k + 1;
     return k;
 }
 
-std::pair<double, double> GeometryShapeDetector::NormalizeCannyThreshold(
+std::pair<double, double> GeometryShapeDetector::normalizeCannyThreshold(
         const double threshold_low, const double threshold_high) {
     double low  = std::max(0.0, threshold_low);
     double high = std::max(0.0, threshold_high);
