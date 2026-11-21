@@ -76,3 +76,6 @@ Testing/
 # CLion / CMake Build Directories
 cmake-build-*/
 out/
+
+# Doxygen generated output
+docs/doxygen/
