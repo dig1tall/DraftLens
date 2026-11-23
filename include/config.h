@@ -14,6 +14,9 @@ namespace config_gui {
     inline const QColor kDefaultPenColor{Qt::black}; ///< Цвет кисти по умолчанию
     inline constexpr int kDefaultResizeMargin = 128; ///< Запас расширения холста при увеличении границ
 
+    inline constexpr int kMinWindowWidth = 1024; ///< Минимальная ширина окна
+    inline constexpr int kMinWindowHeight = 600; ///< Минимальная высота окна
+
     inline constexpr int kInitialCanvasWidth = 800; ///< Начальная ширина холста
     inline constexpr int kInitialCanvasHeight = 600; ///< Начальная высота холста
 

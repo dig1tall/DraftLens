@@ -135,6 +135,9 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
             saveState();
             m_lastPoint = event->pos();
             m_isDrawing = true;
+            if (m_currentTool == Tool::Pen || m_currentTool == Tool::Eraser) {
+                drawLineTo(event->pos());
+            }
         }
     }
 }
@@ -180,8 +183,15 @@ void PaintCanvas::drawLineTo(const QPoint& endPoint) {
     // Если активен ластик — рисуем белым (цветом холста), иначе текущим m_penColor
     QColor activeColor = (m_currentTool == Tool::Eraser) ? Qt::white : m_penColor;
 
-    painter.setPen(QPen(activeColor, m_penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    painter.drawLine(m_lastPoint, endPoint);
+    if (m_lastPoint == endPoint) {
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(activeColor);
+        const qreal radius = qMax(0.5, m_penWidth / 2.0);
+        painter.drawEllipse(QPointF(endPoint), radius, radius);
+    } else {
+        painter.setPen(QPen(activeColor, m_penWidth, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        painter.drawLine(m_lastPoint, endPoint);
+    }
 
     m_lastPoint = endPoint;
     update();

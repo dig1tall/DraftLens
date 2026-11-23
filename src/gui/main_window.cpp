@@ -23,7 +23,7 @@
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
     resize(config_gui::kDefaultWindowWidth, config_gui::kDefaultWindowHeight);
-
+    setMinimumSize(config_gui::kMinWindowWidth, config_gui::kMinWindowHeight);
     setupCentralWidget();
     setupToolBar();
     setupMenuBar();
@@ -210,7 +210,7 @@ void MainWindow::setupDetectionPanel() {
             int currentId = m_nextDetectorId++;
             QString detectorName = QString("Geometry Detector #%1").arg(currentId);
 
-            // Создаем поток и воркер
+            // Создаем поток и воркер ///TODO при создании детектора запуститть детекцию сразу, дописать тест проваленый
             QThread *thread = new QThread(this);
             DetectionWorker *worker = new DetectionWorker(selectedType);
             worker->moveToThread(thread);
@@ -229,6 +229,8 @@ void MainWindow::setupDetectionPanel() {
 
             // Передаем имя на панель
             m_detectionPanel->addDetectorItem(detectorName);
+
+            runDetection();
         }
     });
 
@@ -466,6 +468,23 @@ void MainWindow::newImage() {
 }
 
 void MainWindow::openFile() {
+    const QMessageBox::StandardButton reply = QMessageBox::question(
+        this,
+        "Save Changes?",
+        "Do you want to save the current image before opening another one?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel
+    );
+
+    if (reply == QMessageBox::Cancel) {
+        return;
+    }
+
+    if (reply == QMessageBox::Save) {
+        if (!saveFile()) {
+            return;
+        }
+    }
+
     QString fileName = QFileDialog::getOpenFileName(
         this,
         "Open Image",
@@ -556,7 +575,7 @@ void MainWindow::resizeCanvasDialog() {
     }
 }
 
-void MainWindow::showAboutDialog() {
+void MainWindow::showAboutDialog() { /// TODO поменять
     QMessageBox::about(
         this,
         "About DraftLens",
