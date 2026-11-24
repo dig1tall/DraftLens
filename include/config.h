@@ -64,7 +64,10 @@ namespace config_cv {
     inline constexpr double kApproxPolyEpsilonRatio = 0.02; ///< Доля периметра контура для динамического epsilon
     inline constexpr bool   kApproxPolyClosed = true; ///< Считать аппроксимируемый контур замкнутым
 
-    inline constexpr double kMinSideLength = 1e-6; ///< Минимальная длина стороны фигуры
+    inline constexpr double kMinContourArea = 150.0; ///< Минимальная площадь контура для отсечения шума и мелких объектов
+    inline constexpr double kMinCompactness = 0.05; ///< Минимальная компактность (4*PI*Area / Perimeter^2) для отсечения линий и незамкнутых контуров
+    inline constexpr double kMinExtent = 0.10; ///< Минимальная заполненность bounding box (Area / BBoxArea) для отсечения вытянутых/тонких форм
+
     inline constexpr double kTriangleRelTolerance = 0.20; ///< Относительный допуск для классификации треугольников
     inline constexpr double kQuadrilateralRelTolerance = 0.20; ///< Относительный допуск для классификации четырёхугольников
     inline constexpr double kSquareToleranceRatio = 0.90; ///< Порог отношения сторон для выделения квадрата

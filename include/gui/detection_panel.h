@@ -3,6 +3,7 @@
 #include <QDockWidget>
 #include <QPointer>
 #include <QWidget>
+#include <QMap>
 #include <vector>
 #include "core/i_shape_detector.h"
 
@@ -199,6 +200,13 @@ private:
      */
     void updateTab();
 
+    /**
+     * @brief Пересобирает дерево найденных объектов по всем активным детекторам.
+     * @details Очищает виджет дерева и заново наполняет его ветками на основе
+     *          сохранённых результатов в m_resultsByDetector.
+     */
+    void rebuildObjectTree();
+
     QWidget *m_rootWidget{nullptr}; ///< Корневой виджет панели, содержит обе страницы
     QWidget *m_expandedPage{nullptr}; ///< Страница развёрнутого состояния (шапка и содержимое)
     QWidget *m_collapsedPage{nullptr}; ///< Страница свёрнутого состояния (полоска с вертикальным текстом)
@@ -207,6 +215,8 @@ private:
     QPushButton *m_btnAdd{nullptr}; ///< Кнопка создания нового детектора («+ Add detector»)
     QListWidget *m_detectorListWidget{nullptr}; ///< Список активных детекторов
     QTreeWidget *m_objectListWidget{nullptr}; ///< Список найденных на холсте геометрических объектов
+
+    QMap<QString, std::vector<DetectedObject>> m_resultsByDetector; ///< Результаты распознавания по имени детектора
 
     bool m_isCollapsed{false}; ///< Текущее состояние панели (true — свёрнута)
     bool m_initialWidthApplied{false}; ///< Флаг однократного применения начальной ширины при первом показе

@@ -52,6 +52,32 @@ void GeometryShapeDetector::decisionMaking() {
         if (contour.size() <= 2)
             continue;
 
+        // 1. Площадь и периметр исходного контура (до аппроксимации)
+        const double area = std::abs(cv::contourArea(m_contours[i]));
+        const double perimeter = cv::arcLength(m_contours[i], true);
+
+        // Отсекаем мелкий шум и контуры с недостаточной площадью
+        if (area < config_cv::kMinContourArea) {
+            continue;
+        }
+
+        // Отсекаем тонкие линии / незамкнутые контуры по компактности
+        if (perimeter > 0.0) {
+            const double compactness = (4.0 * CV_PI * area) / (perimeter * perimeter);
+            if (compactness < config_cv::kMinCompactness) {
+                continue;
+            }
+        }
+
+        // 2. Проверяем заполненность bounding box (Extent) для аппроксимированного контура
+        const cv::Rect bbox = cv::boundingRect(contour);
+        const double bboxArea = static_cast<double>(bbox.width) * static_cast<double>(bbox.height);
+        const double approxArea = std::abs(cv::contourArea(contour));
+
+        if (bboxArea <= 0.0 || (approxArea / bboxArea) < config_cv::kMinExtent) {
+            continue;
+        }
+
         ShapeType type{ShapeType::Unknown};
 
         switch (contour.size()) {
@@ -65,7 +91,7 @@ void GeometryShapeDetector::decisionMaking() {
 
             obj.object_name = shapeTypeToString(type);
             obj.points = contour;
-            obj.bounding_box = cv::boundingRect(contour);
+            obj.bounding_box = bbox;
             m_detectedObjects.push_back(obj);
         }
     }
@@ -103,10 +129,6 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyTriangle(const s
     };
     std::sort(sides.begin(), sides.end());
 
-    if (sides[0] < config_cv::kMinSideLength) {
-        return ShapeType::Unknown;
-    }
-
     const double avgSide = std::accumulate(sides.begin(), sides.end(), 0.0) / sides.size();
     const double eps = avgSide * config_cv::kTriangleRelTolerance;
 
@@ -137,10 +159,6 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyQuadrilateral(co
         getDistance(contour[3], contour[0])
     };
 
-    if (*std::min_element(sides.begin(),sides.end()) < config_cv::kMinSideLength) {
-        return ShapeType::Unknown;
-    }
-
     const double avgSide = std::accumulate(sides.begin(), sides.end(), 0.0) / sides.size();
     const double eps = avgSide * config_cv::kQuadrilateralRelTolerance;
 
@@ -156,7 +174,6 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyQuadrilateral(co
             return ShapeType::Square;
         }
         return ShapeType::Rectangle;
-
     }
 
     return ShapeType::Quadrilateral;
@@ -173,7 +190,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyPolygonOrCurve(c
         const double ellipse_area = CV_PI * (fitted_ellipse.size.width / 2.0) * (fitted_ellipse.size.height / 2.0);
         const double contour_area = cv::contourArea(contour);
 
-        if (ellipse_area > config_cv::kMinSideLength * config_cv::kMinSideLength) {
+        if (ellipse_area > 0.0) {
             double area_ratio = contour_area / ellipse_area;
 
             // Если площадь контура хорошо совпадает с эллипсом (например, > 85%)

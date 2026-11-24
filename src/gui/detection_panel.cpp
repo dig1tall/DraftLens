@@ -80,6 +80,9 @@ void DetectionPanel::addDetectorItem(const QString &name) {
 }
 
 void DetectionPanel::removeDetectorItem(const QString &name) {
+    m_resultsByDetector.remove(name);
+    rebuildObjectTree();
+
     if (!m_detectorListWidget)
         return;
 
@@ -97,33 +100,66 @@ void DetectionPanel::updateDetectorObjects(const QString& detectorName, const st
     if (!m_objectListWidget)
         return;
 
-    m_objectListWidget->clear();
+    m_resultsByDetector[detectorName] = objects;
+    rebuildObjectTree();
+}
 
-    if (objects.empty()) {
+void DetectionPanel::rebuildObjectTree() {
+    if (!m_objectListWidget)
         return;
+
+    QSet<QString> expandedKeys;
+    for (int i = 0; i < m_objectListWidget->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* item = m_objectListWidget->topLevelItem(i);
+        if (item->isExpanded()) {
+            expandedKeys.insert(item->data(0, Qt::UserRole).toString());
+        }
     }
 
-    for (const auto& obj : objects) {
-        QString displayName = QString::fromStdString(obj.object_name);
-        if (displayName.isEmpty()) {
-            displayName = "Unnamed Object";
+    m_objectListWidget->clear();
+
+    for (auto it = m_resultsByDetector.cbegin(); it != m_resultsByDetector.cend(); ++it) {
+        const QString& detectorName = it.key();
+        const std::vector<DetectedObject>& objects = it.value();
+
+        for (const auto& obj : objects) {
+            QString displayName = QString::fromStdString(obj.object_name);
+            if (displayName.isEmpty()) {
+                displayName = "Unnamed Object";
+            }
+
+            QString key = QString("%1|%2|%3|%4|%5|%6")
+                .arg(detectorName)
+                .arg(displayName)
+                .arg(obj.bounding_box.x)
+                .arg(obj.bounding_box.y)
+                .arg(obj.bounding_box.width)
+                .arg(obj.bounding_box.height);
+
+            // 1. Создаем главный элемент строки (название фигуры)
+            QTreeWidgetItem* shapeItem = new QTreeWidgetItem(m_objectListWidget);
+            shapeItem->setText(0, displayName);
+            shapeItem->setData(0, Qt::UserRole, key);
+
+            // 2. Создаем дочерние элементы с деталями, которые спрятаны внутри ветки
+            new QTreeWidgetItem(shapeItem, {QString("Detector: %1").arg(detectorName)});
+
+            QString boxStr = QString("Box: X:%1 Y:%2 W:%3 H:%4")
+                .arg(obj.bounding_box.x)
+                .arg(obj.bounding_box.y)
+                .arg(obj.bounding_box.width)
+                .arg(obj.bounding_box.height);
+            new QTreeWidgetItem(shapeItem, {boxStr});
+
+            new QTreeWidgetItem(shapeItem, {QString("Points count: %1").arg(obj.points.size())});
         }
+    }
 
-        // 1. Создаем главный элемент строки (название фигуры)
-        QTreeWidgetItem* shapeItem = new QTreeWidgetItem(m_objectListWidget);
-        shapeItem->setText(0, displayName);
-
-        // 2. Создаем дочерние элементы с деталями, которые спрятаны внутри ветки
-        new QTreeWidgetItem(shapeItem, {QString("Detector: %1").arg(detectorName)});
-
-        QString boxStr = QString("Box: X:%1 Y:%2 W:%3 H:%4")
-            .arg(obj.bounding_box.x)
-            .arg(obj.bounding_box.y)
-            .arg(obj.bounding_box.width)
-            .arg(obj.bounding_box.height);
-        new QTreeWidgetItem(shapeItem, {boxStr});
-
-        new QTreeWidgetItem(shapeItem, {QString("Points count: %1").arg(obj.points.size())});
+    for (int i = 0; i < m_objectListWidget->topLevelItemCount(); ++i) {
+        QTreeWidgetItem* item = m_objectListWidget->topLevelItem(i);
+        if (expandedKeys.contains(item->data(0, Qt::UserRole).toString())) {
+            item->setExpanded(true);
+        }
     }
 }
 
