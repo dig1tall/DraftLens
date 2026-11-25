@@ -76,6 +76,7 @@ Testing/
 # CLion / CMake Build Directories
 cmake-build-*/
 out/
+CMakeUserPresets.json
 
 # Doxygen generated output
 docs/doxygen/
