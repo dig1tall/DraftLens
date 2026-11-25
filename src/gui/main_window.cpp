@@ -6,7 +6,6 @@
 #include <QColorDialog>
 #include <QLabel>
 #include <QSlider>
-#include <QHBoxLayout>
 #include <QShortcut>
 #include <QKeySequence>
 #include <QMessageBox>
@@ -15,10 +14,13 @@
 #include <QMenu>
 #include <QAction>
 #include <QStatusBar>
-#include <QInputDialog>
 #include <QSpinBox>
 #include <QFormLayout>
 #include <QThread>
+#include <QDialog>
+#include <QVBoxLayout>
+#include <QTextBrowser>
+#include <QPushButton>
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("DraftLens");
@@ -210,7 +212,7 @@ void MainWindow::setupDetectionPanel() {
             int currentId = m_nextDetectorId++;
             QString detectorName = QString("Geometry Detector #%1").arg(currentId);
 
-            // Создаем поток и воркер ///TODO при создании детектора запуститть детекцию сразу, дописать тест проваленый
+            // Создаем поток и воркер
             QThread *thread = new QThread(this);
             DetectionWorker *worker = new DetectionWorker(selectedType);
             worker->moveToThread(thread);
@@ -575,21 +577,88 @@ void MainWindow::resizeCanvasDialog() {
     }
 }
 
-void MainWindow::showAboutDialog() { /// TODO поменять
-    QMessageBox::about(
-        this,
-        "About DraftLens",
-        "DraftLens v1.0\n\n"
-        "DraftLens is a modern raster graphics editor "
-        "developed in C++ using the Qt6 framework.\n\n"
-        "Features:\n"
-        "• Interactive drawing (Pen, Eraser)\n"
-        "• Flood fill and Eyedropper tools\n"
-        "• Customizable brush color and width\n"
-        "• Action history (Undo / Redo)\n"
-        "• Support for image formats (PNG, JPG, BMP)\n\n"
-        "Term Project."
+void MainWindow::showAboutDialog() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("About DraftLens");
+    dialog.setMinimumSize(500, 420);
+    dialog.resize(540, 460);
+
+    auto* mainLayout = new QVBoxLayout(&dialog);
+    mainLayout->setContentsMargins(16, 16, 16, 16);
+    mainLayout->setSpacing(12);
+
+    auto* titleLabel = new QLabel("DraftLens V1.0", &dialog);
+    titleLabel->setStyleSheet("font-size: 18px; font-weight: bold;");
+
+    auto* subtitleLabel = new QLabel(
+        "Raster Graphics Editor & Real-Time Geometric Shape Detection Tool",
+        &dialog
     );
+    subtitleLabel->setStyleSheet("color: #a0a0a0; font-size: 12px;");
+
+    mainLayout->addWidget(titleLabel);
+    mainLayout->addWidget(subtitleLabel);
+
+    auto* infoBrowser = new QTextBrowser(&dialog);
+    infoBrowser->setOpenExternalLinks(true);
+    infoBrowser->setFrameShape(QFrame::StyledPanel);
+    infoBrowser->setHtml(
+        "<style>"
+        "  body { font-family: 'Segoe UI', sans-serif; font-size: 13px; line-height: 1.45; }"
+        "  h3 { margin-top: 12px; margin-bottom: 4px; font-size: 14px; }"
+        "  ul { margin-top: 4px; margin-bottom: 8px; padding-left: 18px; }"
+        "  li { margin-bottom: 3px; }"
+        "  code { font-family: Consolas, monospace; }"
+        "</style>"
+
+        "<p><b>DraftLens</b> is a desktop raster graphics editor combined with a multithreaded "
+        "computer vision module for real-time recognition and classification of hand-drawn "
+        "geometric shapes.</p>"
+
+        "<h3>Drawing &amp; Canvas Tools</h3>"
+        "<ul>"
+        "  <li><b>Pen &amp; Eraser:</b> freehand drawing and erasing with adjustable brush width (1–50 px).</li>"
+        "  <li><b>Fill &amp; Picker:</b> flood fill tool and color eyedropper sampling directly from the canvas.</li>"
+        "  <li><b>Color Management:</b> quick preset color swatches and full system color palette dialog.</li>"
+        "  <li><b>Action History:</b> multi-step <code>Undo</code> / <code>Redo</code> stack and instant canvas clearing.</li>"
+        "  <li><b>File &amp; Canvas Operations:</b> creating, opening, and saving images (<code>PNG</code>, <code>JPG</code>, <code>BMP</code>) and dynamic canvas resizing.</li>"
+        "</ul>"
+
+        "<h3>Computer Vision &amp; Shape Detection</h3>"
+        "<ul>"
+        "  <li><b>Real-Time Processing:</b> asynchronous background worker threads (<code>DetectionWorker</code>) analyze canvas updates without blocking the UI.</li>"
+        "  <li><b>Extensible Architecture:</b> modular detector pipeline based on <code>IShapeDetector</code> and <code>GeometryShapeDetector</code>.</li>"
+        "  <li><b>Multi-Detector Management:</b> add, manage, and remove multiple detector instances on the fly.</li>"
+        "  <li><b>Structured Results:</b> hierarchical tree view (<code>Found objects</code>) grouping detected contours and classified geometric primitives.</li>"
+        "</ul>"
+
+        "<h3>Technology Stack</h3>"
+        "<ul>"
+        "  <li><b>Language:</b> C++17 / C++20</li>"
+        "  <li><b>GUI &amp; Multithreading:</b> Qt 6 (Widgets, QThread, Signals &amp; Slots)</li>"
+        "  <li><b>Computer Vision:</b> OpenCV 4.14 (contour extraction, polygon approximation, shape classification)</li>"
+        "  <li><b>Build System:</b> CMake</li>"
+        "</ul>"
+
+        "<h3>Project Information</h3>"
+        "<p>Developed as a coursework project by <b>Matvey Dovgash</b> (BSUIR, Group 551004).<br>"
+        "Source code &amp; releases: <a href='https://github.com/dig1tall/DraftLens'>github.com/dig1tall/DraftLens</a></p>"
+    );
+
+    mainLayout->addWidget(infoBrowser);
+
+    auto* buttonLayout = new QHBoxLayout();
+    buttonLayout->addStretch();
+
+    auto* closeButton = new QPushButton("Close", &dialog);
+    closeButton->setMinimumWidth(90);
+    closeButton->setDefault(true);
+    connect(closeButton, &QPushButton::clicked, &dialog, &QDialog::accept);
+
+    buttonLayout->addWidget(closeButton);
+    mainLayout->addLayout(buttonLayout);
+
+    dialog.exec();
 }
 
 void MainWindow::runDetection() {
