@@ -19,7 +19,7 @@ namespace {
 const QString kPanelTitle = QStringLiteral("Analysis & Detectors");
 }
 
-// ---------------------------------------------------------------- VerticalTextLabel
+// VerticalTextLabel
 
 VerticalTextLabel::VerticalTextLabel(const QString &text, QWidget *parent)
     : QWidget(parent), m_text(text) {
@@ -47,30 +47,28 @@ void VerticalTextLabel::paintEvent(QPaintEvent *) {
     p.setFont(boldFont());
     p.setPen(palette().color(QPalette::WindowText));
 
-    // Поворот на -90°: текст читается снизу вверх
     p.translate(0, height());
     p.rotate(-90);
     p.drawText(QRect(0, 0, height(), width()), Qt::AlignCenter, m_text);
 }
 
-// ---------------------------------------------------------------- DetectionPanel
+// DetectionPanel
 
 DetectionPanel::DetectionPanel(QWidget *parent)
     : QDockWidget(parent),
       m_expandedWidth(config_gui::kDetectionPanelInitialWidth) {
     setFeatures(NoDockWidgetFeatures);
     setAllowedAreas(Qt::RightDockWidgetArea);
-    setTitleBarWidget(new QWidget(this)); // скрываем стандартный заголовок
+    setTitleBarWidget(new QWidget(this));
 
     setupUI();
 
-    // Панель стартует развернутой
     applyWidthLimits(config_gui::kDetectionPanelMinWidth,
                      config_gui::kDetectionPanelMaxWidth);
 }
 
 DetectionPanel::~DetectionPanel() {
-    delete m_tab.data(); // ярлычок живёт в главном окне и сам не удалится вместе с панелью
+    delete m_tab.data();
 }
 
 void DetectionPanel::addDetectorItem(const QString &name) {
@@ -86,7 +84,6 @@ void DetectionPanel::removeDetectorItem(const QString &name) {
     if (!m_detectorListWidget)
         return;
 
-    // Ищем элемент по точному совпадению текста
     QList<QListWidgetItem*> items = m_detectorListWidget->findItems(name, Qt::MatchExactly);
     for (QListWidgetItem *item : items) {
         int row = m_detectorListWidget->row(item);
@@ -136,12 +133,10 @@ void DetectionPanel::rebuildObjectTree() {
                 .arg(obj.bounding_box.width)
                 .arg(obj.bounding_box.height);
 
-            // 1. Создаем главный элемент строки (название фигуры)
             QTreeWidgetItem* shapeItem = new QTreeWidgetItem(m_objectListWidget);
             shapeItem->setText(0, displayName);
             shapeItem->setData(0, Qt::UserRole, key);
 
-            // 2. Создаем дочерние элементы с деталями, которые спрятаны внутри ветки
             new QTreeWidgetItem(shapeItem, {QString("Detector: %1").arg(detectorName)});
 
             QString boxStr = QString("Box: X:%1 Y:%2 W:%3 H:%4")
@@ -169,13 +164,11 @@ void DetectionPanel::setupUI() {
     rootLayout->setContentsMargins(0, 0, 0, 0);
     rootLayout->setSpacing(0);
 
-    // ===== Развернутая страница =====
     m_expandedPage = new QWidget(m_rootWidget);
     auto *expLayout = new QVBoxLayout(m_expandedPage);
     expLayout->setContentsMargins(0, 0, 0, 0);
     expLayout->setSpacing(0);
 
-    // Шапка: только заголовок по центру
     auto *title = new QLabel(kPanelTitle, m_expandedPage);
     QFont tf = title->font();
     tf.setBold(true);
@@ -184,7 +177,6 @@ void DetectionPanel::setupUI() {
     title->setFixedHeight(config_gui::kDetectionHeaderHeight);
     expLayout->addWidget(title);
 
-    // Содержимое
     auto *content = new QWidget(m_expandedPage);
     auto *contentLayout = new QVBoxLayout(content);
     contentLayout->setContentsMargins(6, 6, 6, 6);
@@ -203,15 +195,12 @@ void DetectionPanel::setupUI() {
 
     contentLayout->addWidget(new QLabel(tr("Found objects:"), content));
 
-    // Меняем QListWidget на QTreeWidget
     m_objectListWidget = new QTreeWidget(content);
-    m_objectListWidget->setHeaderHidden(true); // Скрываем шапку таблицы, чтобы выглядело как аккуратный список
+    m_objectListWidget->setHeaderHidden(true);
     contentLayout->addWidget(m_objectListWidget, 1);
 
-    // При клике на строку — элегантно разворачиваем/сворачиваем ветку с деталями
     connect(m_objectListWidget, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem* item, int column) {
         if (!item) return;
-        // Если это родительский элемент (название фигуры), переключаем его состояние (развернуто/свернуто)
         if (item->parent() == nullptr) {
             item->setExpanded(!item->isExpanded());
         }
@@ -220,7 +209,7 @@ void DetectionPanel::setupUI() {
     expLayout->addWidget(content, 1);
     rootLayout->addWidget(m_expandedPage);
 
-    // ===== Свернутая страница (тонкая полоска): только текст по центру =====
+
     m_collapsedPage = new QWidget(m_rootWidget);
     auto *colLayout = new QVBoxLayout(m_collapsedPage);
     colLayout->setContentsMargins(0, 0, 0, 0);
@@ -239,7 +228,6 @@ void DetectionPanel::setupUI() {
     connect(m_btnAdd, &QPushButton::clicked, this, &DetectionPanel::onCreateClicked);
 }
 
-// ---------------------------------------------------------------- Ярлычок
 
 void DetectionPanel::ensureTab() {
     if (m_tab || !parentWidget())
@@ -268,7 +256,6 @@ void DetectionPanel::updateTab() {
     if (!m_tab)
         return;
 
-    // Стрелка: в развернутом виде ▶ (свернуть вправо), в свернутом ◀ (развернуть влево)
     m_tab->setText(m_isCollapsed ? QStringLiteral("\u25C0")
                                  : QStringLiteral("\u25B6"));
     m_tab->setToolTip(m_isCollapsed ? tr("Развернуть") : tr("Свернуть"));
@@ -278,14 +265,12 @@ void DetectionPanel::updateTab() {
     if (!show)
         return;
 
-    // geometry() задана в координатах родителя (главного окна)
     const QRect g = geometry();
     m_tab->move(g.left() - m_tab->width(),
                 g.center().y() - m_tab->height() / 2);
     m_tab->raise();
 }
 
-// ---------------------------------------------------------------- Размеры и состояние
 
 void DetectionPanel::applyWidthLimits(int minW, int maxW) {
     setMinimumWidth(minW);
@@ -297,7 +282,6 @@ void DetectionPanel::applyWidthLimits(int minW, int maxW) {
 }
 
 void DetectionPanel::applyDockWidth(int width) {
-    // Отложенно, чтобы layout главного окна успел учесть новые min/max
     QTimer::singleShot(0, this, [this, width]() {
         if (auto *mw = qobject_cast<QMainWindow *>(parentWidget()))
             mw->resizeDocks({this}, {width}, Qt::Horizontal);
@@ -332,8 +316,7 @@ void DetectionPanel::resizeEvent(QResizeEvent *event) {
 
 void DetectionPanel::toggleCollapse() {
     if (!m_isCollapsed) {
-        // --- Сворачиваем ---
-        m_expandedWidth = width(); // запоминаем текущую ширину
+        m_expandedWidth = width();
         m_isCollapsed = true;
 
         m_expandedPage->hide();
@@ -343,7 +326,6 @@ void DetectionPanel::toggleCollapse() {
         applyWidthLimits(w, w);
         applyDockWidth(w);
     } else {
-        // --- Разворачиваем ---
         m_isCollapsed = false;
 
         m_collapsedPage->hide();
@@ -358,7 +340,6 @@ void DetectionPanel::toggleCollapse() {
 }
 
 void DetectionPanel::onDetectorContextMenu(const QPoint &pos) {
-    // Проверяем, кликнули ли мы по конкретному элементу списка
     QListWidgetItem *item = m_detectorListWidget->itemAt(pos);
     if (!item)
         return;
@@ -366,12 +347,11 @@ void DetectionPanel::onDetectorContextMenu(const QPoint &pos) {
     QMenu contextMenu(this);
     QAction *deleteAction = contextMenu.addAction("Delete Detector");
 
-    // Показываем меню в точке клика курсора
     QAction *selectedAction = contextMenu.exec(m_detectorListWidget->mapToGlobal(pos));
 
     if (selectedAction == deleteAction) {
-        QString detectorName = item->text();   // Берем уникальное имя из строки
-        emit deleteDetectorRequested(detectorName); // Передаем его наверх
+        QString detectorName = item->text();
+        emit deleteDetectorRequested(detectorName);
     }
 }
 

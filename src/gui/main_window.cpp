@@ -66,7 +66,7 @@ void MainWindow::setupToolBar() {
     m_toolBar->addWidget(createUndoRedoWidget());
     m_toolBar->addSeparator();
 
-    // Width
+    // Pen width
     m_toolBar->addWidget(createPenWidthWidget());
     m_toolBar->addSeparator();
 
@@ -85,7 +85,7 @@ void MainWindow::setupToolBar() {
     updateIndicator(config_gui::kDefaultPenColor);
     m_toolBar->addWidget(currentColorIndicator);
 
-    // Группа эксклюзивных кнопок для инструментов
+    // Tool buttons group
     m_toolGroup = new QButtonGroup(this);
     m_toolGroup->setExclusive(true);
 
@@ -102,7 +102,7 @@ void MainWindow::setupToolBar() {
     m_toolBar->addWidget(penWidget);
     m_toolBar->addWidget(eraserWidget);
     m_toolBar->addWidget(fillWidget);
-    m_toolBar->addWidget(eyedropperWidget); // <--- Пипетка сразу после заливки
+    m_toolBar->addWidget(eyedropperWidget);
     m_toolBar->addSeparator();
 
     // Clear
@@ -114,7 +114,7 @@ void MainWindow::setupToolBar() {
     m_toolBar->addWidget(createCustomColorButton(updateIndicator));
     m_toolBar->addSeparator();
 
-    // Синхронизация подсветки кнопок при смене инструмента
+    // Sync active tool button state with canvas
     connect(m_canvas, &PaintCanvas::toolChanged, this, [this](PaintCanvas::Tool tool) {
         switch (tool) {
             case PaintCanvas::Tool::Pen:
@@ -137,7 +137,7 @@ void MainWindow::setupToolBar() {
 void MainWindow::setupMenuBar() {
     QMenuBar* bar = menuBar();
 
-    // === Menu: File ===
+    // File
     QMenu* fileMenu = bar->addMenu("&File");
 
     QAction* newAct = fileMenu->addAction("&New Image");
@@ -164,13 +164,13 @@ void MainWindow::setupMenuBar() {
     exitAct->setShortcut(QKeySequence::Quit); // Ctrl+Q / Alt+F4
     connect(exitAct, &QAction::triggered, this, &QWidget::close);
 
-    // === Menu: Image ===
+    // Image
     QMenu* imageMenu = bar->addMenu("&Image");
 
     QAction* resizeAct = imageMenu->addAction("&Canvas Size...");
     connect(resizeAct, &QAction::triggered, this, &MainWindow::resizeCanvasDialog);
 
-    // === Menu: Help ===
+    // Help
     QMenu* helpMenu = bar->addMenu("&Help");
 
     QAction* aboutAct = helpMenu->addAction("&About DraftLens");
@@ -178,9 +178,11 @@ void MainWindow::setupMenuBar() {
 }
 
 void MainWindow::setupStatusBar() {
+    // Canvas size label
     m_statusPosLabel = new QLabel("X: 0, Y: 0 px", this);
     m_statusPosLabel->setMinimumWidth(120);
 
+    // Canvas size label
     const QSize canvasSize = m_canvas->getImage().size();
     m_statusSizeLabel = new QLabel(
         QString("Canvas: %1x%2 px").arg(canvasSize.width()).arg(canvasSize.height()),
@@ -190,10 +192,12 @@ void MainWindow::setupStatusBar() {
     statusBar()->addPermanentWidget(m_statusPosLabel);
     statusBar()->addPermanentWidget(m_statusSizeLabel);
 
+    // Update cursor position on mouse move
     connect(m_canvas, &PaintCanvas::mouseMoved, this, [this](const QPoint& pos) {
         m_statusPosLabel->setText(QString("X: %1, Y: %2 px").arg(pos.x()).arg(pos.y()));
     });
 
+    // Update canvas size on resize
     connect(m_canvas, &PaintCanvas::canvasResized, this, [this](const QSize& newSize) {
         m_statusSizeLabel->setText(QString("Canvas: %1x%2 px").arg(newSize.width()).arg(newSize.height()));
     });
@@ -203,22 +207,25 @@ void MainWindow::setupDetectionPanel() {
     m_detectionPanel = new DetectionPanel(this);
     addDockWidget(Qt::RightDockWidgetArea, m_detectionPanel);
 
+    // Handle detector creation requested from the panel
     connect(m_detectionPanel, &DetectionPanel::createDetectorRequested, this, [this]() {
         DetectorConfigDialog dialog(this);
         if (dialog.exec() == QDialog::Accepted) {
             DetectionWorker::DetectorType selectedType = dialog.getSelectedDetectorType();
 
-            // Генерируем уникальное имя и ID
+            // Generate unique name and ID
             int currentId = m_nextDetectorId++;
             QString detectorName = QString("Geometry Detector #%1").arg(currentId);
 
-            // Создаем поток и воркер
+            // Create worker thread and detector worker
             QThread *thread = new QThread(this);
             DetectionWorker *worker = new DetectionWorker(selectedType);
             worker->moveToThread(thread);
 
+            // Clean up worker and thread automatically after thread finishes
             connect(thread, &QThread::finished, worker, &QObject::deleteLater);
             connect(thread, &QThread::finished, thread, &QObject::deleteLater);
+
             connect(worker, &DetectionWorker::DetectFinish, this,
                 [this, detectorName](const std::vector<DetectedObject>& objects) {
                         m_detectionPanel->updateDetectorObjects(detectorName, objects);
@@ -226,18 +233,18 @@ void MainWindow::setupDetectionPanel() {
 
             thread->start();
 
-            // Сохраняем в вектор (можно добавить поле id в структуру ActiveDetectorInfo, если пригодится)
+            // Store active detector metadata
             m_activeDetectors.append({detectorName, thread, worker});
 
-            // Передаем имя на панель
             m_detectionPanel->addDetectorItem(detectorName);
 
             runDetection();
         }
     });
 
+    // Handle detector removal requested from the panel
     connect(m_detectionPanel, &DetectionPanel::deleteDetectorRequested, this, [this](const QString &detectorName) {
-        // Ищем детектор в векторе по имени
+        // Find matching detector in the active list by name
         auto it = std::find_if(m_activeDetectors.begin(), m_activeDetectors.end(),
             [&detectorName](const ActiveDetectorInfo &info) {
                 return info.name == detectorName;
@@ -246,17 +253,17 @@ void MainWindow::setupDetectionPanel() {
         if (it == m_activeDetectors.end())
             return;
 
-        // 1. Останавливаем поток
+        // Stop worker thread
         if (it->thread) {
             it->thread->quit();
             it->thread->wait();
         }
 
-        // 2. Удаляем из вектора
+        // Remove detector entry from active list
         int index = std::distance(m_activeDetectors.begin(), it);
         m_activeDetectors.erase(it);
 
-        // 3. Удаляем визуальный элемент из списка на панели
+        // Remove detector item and its results from the panel
         m_detectionPanel->removeDetectorItem(detectorName);
     });
 }
@@ -340,7 +347,7 @@ QWidget* MainWindow::createPenButton() {
     m_penBtn = new QPushButton("Pen", this);
     m_penBtn->setFixedWidth(55);
     m_penBtn->setCheckable(true);
-    m_penBtn->setChecked(true); // Перо выбрано по умолчанию
+    m_penBtn->setChecked(true);
 
     connect(m_penBtn, &QPushButton::clicked, this, [this]() {
         m_canvas->setTool(PaintCanvas::Tool::Pen);
@@ -382,7 +389,7 @@ QWidget* MainWindow::createEyedropperButton(const std::function<void(const QColo
         m_canvas->setTool(PaintCanvas::Tool::Eyedropper);
     });
 
-    // Когда пипетка считывает цвет с холста, обновляем индикатор цвета
+    // Update the current color indicator
     connect(m_canvas, &PaintCanvas::colorPicked, this, [updateIndicator](const QColor& color) {
         updateIndicator(color);
     });

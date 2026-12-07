@@ -52,16 +52,16 @@ void GeometryShapeDetector::decisionMaking() {
         if (contour.size() <= 2)
             continue;
 
-        // 1. Площадь и периметр исходного контура (до аппроксимации)
+        // area before approximation
         const double area = std::abs(cv::contourArea(m_contours[i]));
         const double perimeter = cv::arcLength(m_contours[i], true);
 
-        // Отсекаем мелкий шум и контуры с недостаточной площадью
+        // noise
         if (area < config_cv::kMinContourArea) {
             continue;
         }
 
-        // Отсекаем тонкие линии / незамкнутые контуры по компактности
+        // Filter out thin lines and elongated or noisy contours by compactness
         if (perimeter > 0.0) {
             const double compactness = (4.0 * CV_PI * area) / (perimeter * perimeter);
             if (compactness < config_cv::kMinCompactness) {
@@ -69,7 +69,7 @@ void GeometryShapeDetector::decisionMaking() {
             }
         }
 
-        // 2. Проверяем заполненность bounding box (Extent) для аппроксимированного контура
+        // Filter out contours with low bounding-box fill ratio
         const cv::Rect bbox = cv::boundingRect(contour);
         const double bboxArea = static_cast<double>(bbox.width) * static_cast<double>(bbox.height);
         const double approxArea = std::abs(cv::contourArea(contour));
@@ -185,6 +185,7 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyPolygonOrCurve(c
     }
 
     if (contour.size() >= 7) {
+        //inscribed ellipse
         cv::RotatedRect fitted_ellipse = cv::fitEllipse(contour);
 
         const double ellipse_area = CV_PI * (fitted_ellipse.size.width / 2.0) * (fitted_ellipse.size.height / 2.0);
@@ -193,14 +194,13 @@ GeometryShapeDetector::ShapeType GeometryShapeDetector::classifyPolygonOrCurve(c
         if (ellipse_area > 0.0) {
             double area_ratio = contour_area / ellipse_area;
 
-            // Если площадь контура хорошо совпадает с эллипсом (например, > 85%)
+
             if (std::abs(area_ratio - 1.0) < config_cv::kEllipseAreaTolerance) {
-                // Различаем круг и эллипс по соотношению сторон описанного прямоугольника
+
                 double w = fitted_ellipse.size.width;
                 double h = fitted_ellipse.size.height;
-                double aspect_ratio = std::min(w, h) / std::max(w, h);
+                double aspect_ratio = std::min(w, h) / std::max(w, h); //соотношение осей
 
-                // Если стороны эллипса почти равны — это круг
                 if (aspect_ratio > config_cv::kCircleToleranceRatio) {
                     return ShapeType::Circle;
                 }
@@ -219,7 +219,7 @@ int GeometryShapeDetector::normalizeKernelSize(const int k) {
 }
 
 std::pair<double, double> GeometryShapeDetector::normalizeCannyThreshold(
-        const double threshold_low, const double threshold_high) {
+    const double threshold_low, const double threshold_high) {
     double low  = std::max(0.0, threshold_low);
     double high = std::max(0.0, threshold_high);
 

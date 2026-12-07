@@ -5,10 +5,9 @@
 #include <QPainter>
 #include <QQueue>
 
-// Конструктор холста: передает родительский виджет базовому классу QWidget для управления памятью и отображения
 PaintCanvas::PaintCanvas(QWidget* parent) : QWidget(parent) {
 
-    setAttribute(Qt::WA_StaticContents);    // сохранение атрибутов холста при растягивании, защита от багов
+    setAttribute(Qt::WA_StaticContents);
 
     m_image = QImage(QSize(config_gui::kInitialCanvasWidth, config_gui::kInitialCanvasHeight),
                     QImage::Format_RGB32);
@@ -46,9 +45,8 @@ bool PaintCanvas::loadImage(const QString& filePath) {
         return false;
     }
 
-    saveState(); // Сохраняем предыдущий холст в Undo перед загрузкой нового изображения
+    saveState();
 
-    // Приводим к нашему формату RGB32 и задаем размер холста под картинку или подгоняем
     m_image = loadedImage.convertToFormat(QImage::Format_RGB32);
     setFixedSize(m_image.size());
     emit canvasResized(m_image.size());
@@ -94,7 +92,7 @@ void PaintCanvas::resizeCanvas(int newWidth, int newHeight) {
     if (newWidth <= 0 || newHeight <= 0) return;
     if (newWidth == m_image.width() && newHeight == m_image.height()) return;
 
-    saveState(); // Сохраняем в историю Undo перед изменением размера
+    saveState();
 
     QImage newImage(QSize(newWidth, newHeight), QImage::Format_RGB32);
     newImage.fill(Qt::white);
@@ -111,7 +109,7 @@ void PaintCanvas::resizeCanvas(int newWidth, int newHeight) {
 }
 
 void PaintCanvas::paintEvent(QPaintEvent* event) {
-    QPainter painter(this);             // создание объекта рисовалищика и передача ему указателя на текущий холст
+    QPainter painter(this);             // создание объекта рисовалищика
     QRect dirtyRect = event->rect();    // выделяем только ту область которую необходимо перерисовать, а не всю матрицу
     painter.drawImage(dirtyRect, m_image, dirtyRect);   // перерисовываем только то что действительно изменилось
 }
@@ -124,7 +122,6 @@ void PaintCanvas::mousePressEvent(QMouseEvent* event) {
             emit detectionRequested();
         } else if (m_currentTool == Tool::Eyedropper) {
             m_isDrawing = false;
-            // Считываем цвет пикселя в точке клика
             if (m_image.rect().contains(event->pos())) {
                 QColor pickedColor = m_image.pixelColor(event->pos());
                 setPenColor(pickedColor);
@@ -180,7 +177,6 @@ void PaintCanvas::resizeEvent(QResizeEvent* event) {
 void PaintCanvas::drawLineTo(const QPoint& endPoint) {
     QPainter painter(&m_image);
 
-    // Если активен ластик — рисуем белым (цветом холста), иначе текущим m_penColor
     QColor activeColor = (m_currentTool == Tool::Eraser) ? Qt::white : m_penColor;
 
     if (m_lastPoint == endPoint) {
@@ -200,7 +196,6 @@ void PaintCanvas::drawLineTo(const QPoint& endPoint) {
 void PaintCanvas::floodFill(const QPoint& startPos, const QColor& newColor) {
     if (!m_image.rect().contains(startPos)) return;
 
-    // В формате RGB32 сравниваем цвета по rgb() для точности
     QRgb targetColor = m_image.pixel(startPos);
     QRgb fillColor = newColor.rgb();
 
@@ -242,7 +237,7 @@ void PaintCanvas::updateCursor() {
             setCursor(Qt::PointingHandCursor);
             break;
         case Tool::Eyedropper:
-            setCursor(Qt::CrossCursor); // Или кастомный курсор пипетки
+            setCursor(Qt::CrossCursor);
             break;
     }
 }
@@ -252,6 +247,5 @@ void PaintCanvas::saveState() {
     if (m_undoStack.size() > config_gui::kMaxUndoSteps) {
         m_undoStack.removeFirst();
     }
-    // При совершении нового действия ветка Redo очищается
     m_redoStack.clear();
 }

@@ -10,7 +10,6 @@ DetectorConfigDialog::DetectorConfigDialog(QWidget *parent) : QDialog(parent) {
 
     auto *layout = new QVBoxLayout(this);
 
-    // Выбор типа детектора
     auto *formLayout = new QHBoxLayout();
     formLayout->addWidget(new QLabel("Detector Type:", this));
 
